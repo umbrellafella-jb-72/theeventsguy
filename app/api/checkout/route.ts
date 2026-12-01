@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { siteUrl, stripe } from '@/lib/stripe';
 import { sessionUser } from '@/lib/users';
+import { getAccess } from '@/lib/access';
 import { planFor } from '@/lib/plans';
 import { recordCheckoutError } from '@/lib/paycheck';
 
@@ -14,6 +15,9 @@ export async function POST(req: Request) {
   if (!plan) { await recordCheckoutError(asked || 'unknown', 'that plan has no Stripe price set'); return NextResponse.redirect(`${base}/?checkout=failed&plan=${encodeURIComponent(asked)}#pricing`, 303); }
   // Signed in? Tie the subscription to that account (same Stripe customer, same email).
   const u = await sessionUser();
+  // Already a member: never start a second subscription (they'd pay twice). Plan changes go
+  // through Stripe's billing page instead.
+  if ((await getAccess()).paid) return NextResponse.redirect(`${base}/account?already=1#billing`, 303);
   // If Stripe refuses (a wrong or wrong-mode price ID, say), come back with a clear message instead
   // of an error page, and keep the reason for Admin → Emails & forms → Payments.
   let session: { url: string };

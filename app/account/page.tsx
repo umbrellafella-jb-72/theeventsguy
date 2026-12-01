@@ -20,7 +20,7 @@ const NEED: Record<string, string> = {
   directory: 'Searching sponsors and speakers needs the Organiser role.',
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; unsubscribed?: string; role?: string; need?: string; welcome?: string; demoBilling?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; unsubscribed?: string; role?: string; need?: string; welcome?: string; demoBilling?: string; already?: string }> }) {
   const sp = await searchParams;
   let u = await sessionUser();
   // Check Stripe each visit for anyone with a membership on record, so this page never shows one
@@ -115,8 +115,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         )}
       </section>
 
-      <section className="acc-card">
+      <section className="acc-card" id="billing">
         <h2>Membership & billing</h2>
+        {sp.already && <p className="note banner" role="status">You already have a membership, so we didn’t start a second one. To switch between quarterly and yearly, use Manage billing.</p>}
         {member ? (
           <>
             <p>{a.open ? 'This site is in open mode: everything is unlocked.' : <>Your membership is active{renews ? <> and paid up to <b>{renews}</b></> : ''}. Change your card, download invoices or cancel in Stripe’s secure billing page.</>}</p>

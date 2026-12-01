@@ -43,10 +43,14 @@ export function subPlan(s: Sub | null | undefined): 'quarterly' | 'yearly' | nul
 export const subQuarter = (s: Sub | null | undefined, quarterOf: (u: number) => string) => (s && subPlan(s) === 'quarterly' ? quarterOf(s.current_period_start) : null);
 
 /** The customer's live subscription, if any. */
+/** The customer's current subscription: if there are several (someone bought twice), the one
+ *  that runs longest. */
 export async function activeSubscription(customer: string): Promise<Sub | null> {
   const list = await stripe<{ data: Sub[] }>(`/subscriptions?customer=${encodeURIComponent(customer)}&status=all&limit=10`);
-  return list.data.find(s => s.status === 'active' || s.status === 'trialing' || s.status === 'past_due') ?? null;
+  return bestSub(list.data);
 }
+export const bestSub = (subs: Sub[]) => subs.filter(s => s.status === 'active' || s.status === 'trialing' || s.status === 'past_due')
+  .sort((a, b) => b.current_period_end - a.current_period_end)[0] ?? null;
 
 /** The site's address. With a request, the address it actually came in on, so redirects after a
  *  form post stay on the same site (the preview address before the domain is live; a redirect to
