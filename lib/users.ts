@@ -58,7 +58,11 @@ export async function ensureUser(email: string, init: Partial<User> = {}): Promi
   const admin = adminEmails().includes(e);
   if (found) {
     const roles = admin && !found.roles.includes('admin') ? [...found.roles, 'admin' as Role] : found.roles;
-    return saveUser({ ...found, ...pick(init), roles, paidUntil: Math.max(found.paidUntil, init.paidUntil ?? 0) });
+    // A membership's plan and quarter only change with a later paid-until date, so an update about
+    // an older subscription can't relabel a newer one.
+    const later = (init.paidUntil ?? 0) >= found.paidUntil;
+    const p = pick(init); if (!later) { delete p.plan; delete p.periodStart; }
+    return saveUser({ ...found, ...p, roles, paidUntil: Math.max(found.paidUntil, init.paidUntil ?? 0) });
   }
   const now = new Date().toISOString();
   return saveUser({

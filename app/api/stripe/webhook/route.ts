@@ -77,15 +77,17 @@ export async function POST(req: Request) {
       }
       case 'customer.subscription.deleted': {
         const email = await emailForCustomer(o.customer);
-        await endMembership(o.customer, await userForCustomer(o.customer, email));
-        await mail(email, MAILS.ended(base));
-        await teamAlert(alertsTo(), `Membership ended: ${email ?? o.customer}`, [`${email ?? o.customer}'s membership has ended and access is off.`, o.livemode === false && 'Stripe TEST mode']);
+        // Only tell them it's ended if they don't still have another active subscription.
+        if (await endMembership(o.customer, await userForCustomer(o.customer, email))) {
+          await mail(email, MAILS.ended(base));
+          await teamAlert(alertsTo(), `Membership ended: ${email ?? o.customer}`, [`${email ?? o.customer}'s membership has ended and access is off.`, o.livemode === false && 'Stripe TEST mode']);
+        } else await teamAlert(alertsTo(), `Subscription ended, still a member: ${email ?? o.customer}`, [`One of ${email ?? o.customer}'s subscriptions ended, but they have another active one, so access continues.`, o.livemode === false && 'Stripe TEST mode']);
         break;
       }
       case 'charge.refunded': {
         const email = await emailForCustomer(o.customer, o.billing_details?.email ?? o.receipt_email);
         // A full refund ends access straight away; a partial one is a goodwill credit and doesn't.
-        if (o.refunded && o.customer) await endMembership(o.customer, await userForCustomer(o.customer, email));
+        if (o.refunded && o.customer) await endMembership(o.customer, await userForCustomer(o.customer, email), { force: true });
         await mail(email, MAILS.refunded(base, money(o.amount_refunded, o.currency)));
         await teamAlert(alertsTo(), `Refund: ${email ?? o.customer}`, [`${money(o.amount_refunded, o.currency)} refunded to ${email ?? o.customer}${o.refunded ? ' (full refund, access ended)' : ' (partial, access kept)'}.`, o.livemode === false && 'Stripe TEST mode']);
         break;

@@ -33,17 +33,30 @@ export async function startMembership(customer: string, u: User | null, paidUnti
   if (!storeReady()) return;
   await del(endedKey(customer));
   if (u) {
-    // A newer billing period moves a quarterly member on to the quarter that period starts in.
-    const newer = periodStart && periodStart >= (u.periodStart ?? 0);
-    await saveUser({ ...u, customer, paidUntil: Math.max(u.paidUntil, paidUntil), ...(plan ? { plan } : {}), ...(newer ? { periodStart } : {}) });
     await rememberCustomer(customer, u.id);
+    // Take the account's plan, dates and quarter from Stripe as a whole (the longest-running
+    // subscription), not from this one event: someone with two subscriptions must never end up
+    // with one's plan and the other's dates.
+    const { refreshMembership } = await import('./membership');
+    const fresh = await refreshMembership({ ...u, customer: u.customer ?? customer });
+    if (fresh.paidUntil >= paidUntil) return;
+    // Stripe couldn't be checked: fall back to this event, but only if it's the later one.
+    if (paidUntil >= u.paidUntil) await saveUser({ ...u, customer, paidUntil, ...(plan ? { plan } : {}), ...(periodStart ? { periodStart } : {}) });
   }
 }
-/** End access now: the cookie check sees the marker, and the account's paid-until date is cleared. */
-export async function endMembership(customer: string, u: User | null) {
-  if (!storeReady()) return;
+/** A subscription ended. Access stops, unless the account still has another active subscription
+ *  in Stripe (e.g. they cancelled an old plan after buying a new one). force: end it regardless
+ *  (a full refund). Returns whether access actually ended. */
+export async function endMembership(customer: string, u: User | null, o: { force?: boolean } = {}): Promise<boolean> {
+  if (!storeReady()) return false;
+  if (u && !o.force) {
+    const { refreshMembership } = await import('./membership');
+    const fresh = await refreshMembership(u);
+    if (fresh.paidUntil > Date.now() / 1000) { if (fresh.customer) await del(endedKey(fresh.customer)); return false; }
+  }
   await setValue(endedKey(customer), new Date().toISOString());
-  if (u) await saveUser({ ...u, paidUntil: Math.floor(Date.now() / 1000) });
+  if (u) await saveUser({ ...(await getUser(u.id)) ?? u, paidUntil: Math.floor(Date.now() / 1000) });
+  return true;
 }
 
 const day = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
