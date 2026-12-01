@@ -6,6 +6,7 @@ import { setMarketing } from '@/lib/marketing';
 import { logBlocked, sendEmail } from '@/lib/email';
 import { renderNotice } from '@/lib/templates';
 import { enquiriesTo, publicEmail } from '@/lib/alerts';
+import { postSlack } from '@/lib/slack';
 
 // Services, Sponsors and Awards-finder enquiries.
 // 1. Save it as a lead (so nothing is lost), 2. email you, 3. send the person an acknowledgement,
@@ -45,6 +46,8 @@ export async function POST(req: Request) {
   for (const addr of to.split(',').map(x => x.trim()).filter(Boolean))
     alerted = (await sendEmail({ to: addr, replyTo: email, subject: `New ${FORM_LABELS[form]} enquiry${get('interest') ? `: ${get('interest')}` : ''} — ${get('name')}`, text: lines, tag: `alert-${form}`, hideTo: true })) || alerted;
   if (lead && alerted) await updateLead(lead.id, { emailed: true });
+  await postSlack(`New ${FORM_LABELS[form]} enquiry${get('interest') ? `: ${get('interest')}` : ''} — ${get('name')}`, lines.split('\n').filter(l => !/^Work this lead/.test(l)),
+    lead ? { label: 'Open the lead', url: `${base}/admin?tab=leads&lead=${lead.id}` } : undefined);
 
   // Acknowledgement to them (wording: Admin → Emails & forms)
   const ack = await renderNotice(`ack_${form}`, { first_name: get('name').split(' ')[0] }, form === 'awards' ? `${base}${awardsBack}` : `${base}/guide`);

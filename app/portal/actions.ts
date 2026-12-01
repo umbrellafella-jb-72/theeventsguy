@@ -311,6 +311,14 @@ export async function saveEmailTemplate(f: FormData) {
   await saveTemplate(key, { subject: str(f, 'subject', 200), heading: str(f, 'heading', 200), body: str(f, 'body', 4000), button: str(f, 'button', 80), footer: str(f, 'footer', 300) });
   redirect(`/admin?tab=emails&saved=${key}#tpl-${key}`);
 }
+export async function sendSlackTest() {
+  await admin('content.moderate');
+  const { postSlack, slackReady } = await import('@/lib/slack');
+  if (!slackReady()) redirect('/admin?tab=emails&slack=off#slack');
+  const ok = await postSlack('Test from The Events Guy', ['Slack is connected. New enquiries, speaker and sponsor applications, approvals and membership events will appear in this channel.'], { label: 'Open Admin', url: `${siteUrl()}/admin` });
+  redirect(`/admin?tab=emails&slack=${ok ? 'sent' : 'failed'}#slack`);
+}
+
 export async function sendTestEmail(f: FormData) {
   const a = await admin('content.moderate');
   const { isTemplateKey, renderNotice, renderEvents, TEMPLATES, SAMPLE_VARS: SAMPLE } = await import('@/lib/templates');

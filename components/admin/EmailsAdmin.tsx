@@ -3,18 +3,19 @@ import { TEMPLATES, SAMPLE_VARS, getTemplate, renderEvents, renderNotice, type T
 import { FORMS, formCopy, type FormKey } from '@/lib/forms';
 import { emailLog, emailReady } from '@/lib/email';
 import { publicEmail } from '@/lib/alerts';
-import { saveEmailTemplate, saveFormText, saveTestRecipients, sendTestEmail } from '@/app/portal/actions';
+import { saveEmailTemplate, saveFormText, saveTestRecipients, sendSlackTest, sendTestEmail } from '@/app/portal/actions';
 import { testSettings } from '@/lib/testmail';
 import { paymentChecks } from '@/lib/paycheck';
+import { slackReady } from '@/lib/slack';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
 const TAGS: Record<string, string> = {
-  login: 'Sign-in link', welcome: 'Membership confirmation', paymentFailed: 'Payment failed', renewing: 'Renewal reminder', cancelling: 'Cancellation',
+  welcome: 'Membership confirmation', paymentFailed: 'Payment failed', renewing: 'Renewal reminder', cancelling: 'Cancellation',
   ended: 'Membership ended', refunded: 'Refund', ack_services: 'Services auto-reply', ack_sponsors: 'Sponsors auto-reply', ack_awards: 'Awards auto-reply',
   message: 'Portal message', reminder: 'Event reminder', digest: 'New events', 'team-alert': 'Team alert', 'alert-services': 'Team alert: Services',
-  'alert-sponsors': 'Team alert: Sponsors', 'alert-awards': 'Team alert: Awards', 'alert-speakerApply': 'Team alert: Speaker application', 'alert-sponsorProfile': 'Team alert: Sponsor profile', ack_speakerApply: 'Speaker application auto-reply', ack_sponsorProfile: 'Sponsor profile auto-reply',
+  'alert-sponsors': 'Team alert: Sponsors', 'alert-awards': 'Team alert: Awards', 'alert-speakerApply': 'Team alert: Speaker application', 'alert-sponsorProfile': 'Team alert: Sponsor profile', ack_speakerApply: 'Speaker application auto-reply', ack_sponsorProfile: 'Sponsor profile auto-reply', slack: 'Slack post', login: 'Sign-in code',
 };
-const tagLabel = (t: string) => (t.startsWith('test:') ? `Test: ${TAGS[t.slice(5)] ?? t.slice(5)}` : TAGS[t] ?? t);
+const tagLabel = (t: string) => (t.startsWith('blocked-') ? `Blocked: ${t.slice(8)}` : t.startsWith('test:') ? `Test: ${TAGS[t.slice(5)] ?? t.slice(5)}` : TAGS[t] ?? t);
 
 /** Resend's view of the sending domain, if the key is allowed to read it. */
 async function domainStatus(): Promise<string | null> {
@@ -50,6 +51,16 @@ export async function EmailsAdmin({ sp, adminEmail }: { sp: Record<string, strin
       <section className="acc-card" id="payments">
         <h2>Payments (Stripe)</h2>
         <ul className="status-list">{pay.map(c => <li key={c.text} className={c.ok}>{c.text}</li>)}</ul>
+      </section>
+      <section className="acc-card" id="slack">
+        <h2>Slack notifications</h2>
+        {sp.slack && <p className="note banner" role="status">{sp.slack === 'sent' ? 'Test posted. Check the channel.' : sp.slack === 'off' ? 'Slack isn’t set up yet (see below).' : 'Slack didn’t accept the test. The reason is in Recent emails below.'}</p>}
+        <ul className="status-list">
+          <li className={slackReady() ? 'ok' : 'warn'}>{slackReady()
+            ? 'Connected (SLACK_WEBHOOK_URL). New enquiries, speaker and sponsor applications, approval requests and membership events are posted to your channel as well as emailed.'
+            : 'Not connected. In Slack, create an app with an incoming webhook for your channel, then add its URL as SLACK_WEBHOOK_URL in Vercel and redeploy.'}</li>
+        </ul>
+        {slackReady() && <form action={sendSlackTest}><button className="btn btn-secondary btn-sm" type="submit">Send a test to Slack</button></form>}
       </section>
       <section className="acc-card">
         <h2>Email sending</h2>

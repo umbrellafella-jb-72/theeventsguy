@@ -5,7 +5,7 @@ export const emailReady = () => Boolean(process.env.RESEND_API_KEY && process.en
 export type EmailLog = { at: string; tag: string; to: string; subject: string; ok: boolean; error: string | null };
 /** The last 200 send attempts, newest first, for Admin → Emails & forms. Team alerts are logged
  *  without their address, so the private alert inbox never appears on the site. */
-async function logSend(e: Omit<EmailLog, 'at'>) {
+export async function logSend(e: Omit<EmailLog, 'at'>) {
   try {
     const { pipeline, storeReady } = await import('./store');
     if (!storeReady()) return;

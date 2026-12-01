@@ -2,6 +2,7 @@
 // membership changes (app/api/stripe/webhook). They go to ENQUIRIES_TO, or ALERTS_TO if you want
 // membership alerts somewhere else. Set either to a comma-separated list for several people.
 import { sendEmail } from './email';
+import { postSlack } from './slack';
 
 export const enquiriesTo = () => process.env.ENQUIRIES_TO || 'hello@theeventsguy.co.uk';
 export const alertsTo = () => process.env.ALERTS_TO || enquiriesTo();
@@ -13,4 +14,6 @@ const list = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
 export async function teamAlert(to: string, subject: string, lines: (string | false | null | undefined)[]) {
   const text = lines.filter(Boolean).join('\n');
   for (const addr of list(to)) await sendEmail({ to: addr, subject, text, tag: 'team-alert', hideTo: true }).catch(() => false);
+  const link = text.match(/https?:\/\/\S+\/admin\S*/)?.[0];
+  await postSlack(subject, lines, link ? { label: 'Open in Admin', url: link } : undefined).catch(() => false);
 }

@@ -10,6 +10,7 @@ import { verifyRecaptcha } from '@/lib/recaptcha';
 import { normaliseLinkedIn } from '@/lib/linkedin';
 import { cleanUrl, getSpeaker, getSponsor, list, OPEN_TO, saveSpeaker, saveSponsor, SECTOR_OPTIONS } from '@/lib/portal';
 import { ensureUser, saveUser } from '@/lib/users';
+import { postSlack } from '@/lib/slack';
 
 // Public "Apply to be listed" (speakers) and "Request a sponsor profile" (sponsors) forms.
 // 1. Bot checks: hidden honeypot field, rate limit, reCAPTCHA v3 (when set up).
@@ -95,6 +96,8 @@ export async function POST(req: Request) {
   for (const addr of enquiriesTo().split(',').map(x => x.trim()).filter(Boolean))
     alerted = (await sendEmail({ to: addr, replyTo: email, subject: `New ${FORM_LABELS[form].toLowerCase()}: ${isSponsor ? company : name}`, text: lines, tag: `alert-${form}`, hideTo: true })) || alerted;
   if (lead && alerted) await updateLead(lead.id, { emailed: true });
+  await postSlack(`New ${FORM_LABELS[form].toLowerCase()}: ${isSponsor ? company : name}`, lines.split('\n').filter(l => !/^(Review and approve|Lead):/.test(l)),
+    profileId ? { label: 'Review and approve', url: `${base}/admin?tab=queue` } : lead ? { label: 'Open the lead', url: `${base}/admin?tab=leads&lead=${lead.id}` } : undefined);
 
   // Acknowledgement (wording: Admin → Emails & forms)
   const ack = await renderNotice(`ack_${form}`, { first_name: name.split(' ')[0], company }, `${base}/login?next=${isSponsor ? '/portal/sponsor' : '/portal/speaker'}`);
