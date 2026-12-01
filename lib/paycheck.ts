@@ -31,7 +31,12 @@ export async function paymentChecks(): Promise<Check[]> {
       ].filter(Boolean);
       out.push(problems.length
         ? { ok: 'bad', text: `${pl.name} (${env}): ${problems.join('; ')}.` }
-        : { ok: 'ok', text: `${pl.name}: ${money(p)} ${every(p.recurring)}${pl.price && pl.price !== pl.name ? `, shown on the site as “${pl.price}”` : ''}. Ready for checkout.` });
+        : (() => {
+            const shown = Number(pl.price.replace(/[^0-9.]/g, '')), charged = p.unit_amount == null ? NaN : p.unit_amount / 100;
+            return shown && charged && shown !== charged
+              ? { ok: 'warn' as const, text: `${pl.name}: Stripe charges ${money(p)} ${every(p.recurring)} but the site shows “${pl.price}”. Change the price in Stripe, or set NEXT_PUBLIC_PRICE_${pl.key.toUpperCase()} in Vercel, so they match.` }
+              : { ok: 'ok' as const, text: `${pl.name}: ${money(p)} ${every(p.recurring)}, shown on the site as “${pl.price}”. Ready for checkout.` };
+          })());
     } catch (e) {
       const msg = String((e as Error).message);
       out.push({ ok: 'bad', text: /No such price/i.test(msg)

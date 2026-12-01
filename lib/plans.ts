@@ -11,8 +11,8 @@ export type Plan = { key: PlanKey; name: string; price: string; per: string; not
 
 export function plans(): Plan[] {
   return [
-    { key: 'quarterly', name: 'Quarterly', price: process.env.NEXT_PUBLIC_PRICE_QUARTERLY || 'Quarterly', per: 'every 3 months', note: 'Every event in the calendar quarter you join (Jan–Mar, Apr–Jun, Jul–Sep or Oct–Dec), in full. Billed every 3 months; cancel any time.', priceId: process.env.STRIPE_PRICE_QUARTERLY || process.env.STRIPE_PRICE_ID },
-    { key: 'yearly', name: 'Yearly', price: process.env.NEXT_PUBLIC_PRICE_YEARLY || 'Yearly', per: 'a year', note: process.env.NEXT_PUBLIC_YEARLY_SAVING || 'Billed once a year. Cancel any time.', priceId: process.env.STRIPE_PRICE_YEARLY, best: true },
+    { key: 'quarterly', name: 'Quarterly', price: process.env.NEXT_PUBLIC_PRICE_QUARTERLY || '£20', per: '/ per quarter', note: 'Every event in the calendar quarter you join (Jan–Mar, Apr–Jun, Jul–Sep or Oct–Dec), in full. Billed every 3 months; cancel any time.', priceId: process.env.STRIPE_PRICE_QUARTERLY || process.env.STRIPE_PRICE_ID },
+    { key: 'yearly', name: 'Yearly', price: process.env.NEXT_PUBLIC_PRICE_YEARLY || '£50', per: '/ per year', note: `One payment a year, renews automatically; cancel any time. A rolling six months in full.${process.env.NEXT_PUBLIC_YEARLY_SAVING ? ` ${process.env.NEXT_PUBLIC_YEARLY_SAVING}` : ''}`, priceId: process.env.STRIPE_PRICE_YEARLY, best: true },
   ];
 }
 export const planFor = (key: string | null | undefined) => plans().find(p => p.key === key && p.priceId) ?? null;
