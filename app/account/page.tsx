@@ -34,8 +34,21 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <div className="wrap section account">
         <h1 className="page-title">My account</h1>
         {sp.unsubscribed && <p className="note banner" role="status">You’re unsubscribed from those emails.</p>}
-        {a.paid && !a.open && <section className="acc-card"><h2>Membership & billing</h2><p>Your membership is active on this device.</p><form action="/api/portal" method="post"><button className="btn btn-primary btn-sm" type="submit">Manage billing</button></form></section>}
-        <div className="lock-panel"><h2>Sign in or create a free account</h2><p>One login for your shortlist, saved searches, your speaker, sponsor or organiser profile, and your membership.</p><Link className="btn btn-primary" href="/login">Sign in</Link></div>
+        {a.paid && !a.open ? <>
+          <section className="acc-card">
+            <h2>Finish setting up your account</h2>
+            <p>Your membership is active on this device, but you’re not signed in yet. Sign in with the email address you paid with: that puts the membership on your account, so it works on any device, with calendar sync and reminders.</p>
+            <div className="acc-actions">
+              <Link className="btn btn-primary" href="/login?next=/account">Sign in with my email</Link>
+              <form action="/api/portal" method="post"><button className="btn btn-secondary" type="submit">Manage billing</button></form>
+            </div>
+          </section>
+          <section className="acc-card">
+            <h2>Using a shared computer?</h2>
+            <p className="muted">Remove the membership from this browser. It stays on your account: sign in again any time with the email you paid with.</p>
+            <form action="/api/logout" method="post"><button className="btn btn-ghost btn-sm" type="submit">Sign out of this device</button></form>
+          </section>
+        </> : <div className="lock-panel"><h2>Sign in or create a free account</h2><p>One login for your shortlist, saved searches, your speaker, sponsor or organiser profile, and your membership.</p><Link className="btn btn-primary" href="/login">Sign in</Link></div>}
       </div>
     );
   }  const roundup = storeReady() ? await getSubscriber(u.email).catch(() => null) : null;

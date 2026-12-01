@@ -20,7 +20,7 @@ const CODE_ERRORS: Record<string, string> = {
 /** Shows a masked address (j•••@gainratio.co.uk) so people can see which inbox to check. */
 const mask = (e: string) => { const [u, d] = e.split('@'); return `${u.slice(0, 1)}${'•'.repeat(Math.max(2, Math.min(5, u.length - 1)))}@${d}`; };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string; bad?: string; off?: string; suspended?: string; next?: string; slow?: string; used?: string; failed?: string; mode?: string; code?: string; left?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string; bad?: string; off?: string; suspended?: string; next?: string; slow?: string; used?: string; failed?: string; mode?: string; code?: string; left?: string; paid?: string }> }) {
   const sp = await searchParams;
   const join = sp.mode === 'join';
   const optin = await formCopy('optin');
@@ -42,8 +42,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </>
         ) : sp.sent && waiting ? (
           <>
-            <h1>Check your email</h1>
-            <p>We’ve sent a 6-digit code and a sign-in button to <b>{mask(waiting)}</b>.</p>
+            <h1>{sp.paid ? 'Payment done — one last step' : 'Check your email'}</h1>
+            {sp.paid && <p className="note" role="status">Thanks for joining. Your membership is active. To set up your account (billing, calendar sync and reminders on any device), enter the code we’ve just emailed you.</p>}
+            <p>We’ve sent a 6-digit code and a sign-in button to <b>{mask(waiting)}</b>{sp.paid ? ', the address you paid with' : ''}.</p>
             {sp.code && CODE_ERRORS[sp.code] && <p className="note" role="alert" id="code-error">{CODE_ERRORS[sp.code]}{sp.code === 'bad' && sp.left ? ` ${sp.left} ${sp.left === '1' ? 'try' : 'tries'} left.` : ''}</p>}
             <form action="/api/login/code" method="post" className="code-form">
               <label htmlFor="code">Enter the code from the email</label>

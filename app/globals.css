@@ -897,3 +897,5 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .code-form input { font-family: var(--font-mono); font-size: 28px; letter-spacing: .2em; text-align: center; max-width: 240px; }
 .login-switch { margin: 8px 0 16px; }
 .nav-join { border: 1.5px solid currentColor; border-radius: var(--radius-sm); padding: 4px 10px; }
+.acc-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.acc-actions form { margin: 0; }

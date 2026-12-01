@@ -59,3 +59,18 @@ export async function completeSignIn(base: string, email: string, o: { next?: st
   res.cookies.delete(PENDING);
   return res;
 }
+
+/** Email a sign-in code and button to this address. Returns whether it went, and the cookie that
+ *  lets this browser enter the code. Used by the sign-in form and after checkout. */
+export async function emailSignIn(base: string, email: string, o: { next: string; news?: boolean; name?: string | null }) {
+  const { loginToken } = await import('./users');
+  const { renderNotice } = await import('./templates');
+  const { sendEmail } = await import('./email');
+  const token = loginToken(email);
+  const code = await newLoginCode(email, { next: o.next, news: Boolean(o.news), name: o.name ?? null, link: token.split('.')[1] });
+  const link = `${base}/api/login/verify?token=${encodeURIComponent(token)}&next=${encodeURIComponent(o.next)}${o.news ? '&news=1' : ''}`;
+  const m = await renderNotice('login', { code: `${code.slice(0, 3)} ${code.slice(3)}` }, link);
+  const sent = await sendEmail({ to: email, subject: m.subject, text: m.text, html: m.html, tag: 'login' });
+  if (!sent && process.env.NODE_ENV !== 'production') console.log(`[login] sign-in link for ${email}: ${link} (code ${code})`);
+  return { sent, cookie: pendingCookie(email) };
+}
