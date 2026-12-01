@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { siteUrl } from '@/lib/stripe';
 import { claimOnce, storeReady } from '@/lib/store';
-import { MAILS, day, emailForCustomer, endMembership, mail, money, startMembership, userForCustomer } from '@/lib/lifecycle';
+import { MAILS, day, emailForCustomer, endMembership, mail, money, newMemberAlert, startMembership, userForCustomer } from '@/lib/lifecycle';
+import { setJSON } from '@/lib/store';
 import { alertsTo, teamAlert } from '@/lib/alerts';
 
 // Stripe → The Events Guy. Set up in Stripe: Developers → Webhooks → Add endpoint
@@ -40,6 +41,8 @@ export async function POST(req: Request) {
 
   const base = siteUrl(req);
   const o = evt.data.object;
+  // Shown in Admin → Emails & forms → Payments, so a webhook that has gone quiet is obvious.
+  if (storeReady()) await setJSON('stripe:lastevent', { type: evt.type, at: new Date().toISOString() }).catch(() => null);
   try {
     switch (evt.type) {
       case 'checkout.session.completed': {
@@ -50,7 +53,7 @@ export async function POST(req: Request) {
         await startMembership(o.customer, await userForCustomer(o.customer, email), until, planOf(o) as 'quarterly' | 'yearly' | null, Math.floor(Date.now() / 1000));
         // One welcome email per checkout, whether this or the checkout return page gets there first.
         if (email && (!storeReady() || await claimOnce(`welcome:${o.id}`, 90 * 86400))) await mail(email, MAILS.welcome(base, email, planOf(o), until));
-        await teamAlert(alertsTo(), `New member: ${email ?? o.customer}${planOf(o) ? ` (${planOf(o)})` : ''}`, [`${email ?? 'No email'} subscribed${planOf(o) ? ` on the ${planOf(o)} plan` : ''}.`, o.amount_total != null && `Paid: ${money(o.amount_total, o.currency ?? 'gbp')}`, o.livemode === false && 'Stripe TEST mode', `Stripe customer: https://dashboard.stripe.com/${o.livemode === false ? 'test/' : ''}customers/${o.customer}`]);
+        await newMemberAlert(o.id, { email, customer: o.customer, plan: planOf(o), amount: o.amount_total ?? null, currency: o.currency ?? null, live: o.livemode !== false });
         break;
       }
       case 'invoice.paid': {

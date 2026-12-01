@@ -14,6 +14,6 @@ const list = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
 export async function teamAlert(to: string, subject: string, lines: (string | false | null | undefined)[]) {
   const text = lines.filter(Boolean).join('\n');
   for (const addr of list(to)) await sendEmail({ to: addr, subject, text, tag: 'team-alert', hideTo: true }).catch(() => false);
-  const link = text.match(/https?:\/\/\S+\/admin\S*/)?.[0];
-  await postSlack(subject, lines, link ? { label: 'Open in Admin', url: link } : undefined).catch(() => false);
+  const admin = text.match(/https?:\/\/\S+\/admin\S*/)?.[0], stripeLink = text.match(/https:\/\/dashboard\.stripe\.com\/\S+/)?.[0];
+  await postSlack(subject, lines, admin ? { label: 'Open in Admin', url: admin } : stripeLink ? { label: 'Open in Stripe', url: stripeLink } : undefined).catch(() => false);
 }

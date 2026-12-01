@@ -45,6 +45,10 @@ export async function paymentChecks(): Promise<Check[]> {
     }
   }
   out.push(process.env.STRIPE_WEBHOOK_SECRET ? { ok: 'ok', text: 'Webhook signing secret is set (STRIPE_WEBHOOK_SECRET).' } : { ok: 'bad', text: 'STRIPE_WEBHOOK_SECRET isn’t set: renewals, cancellations and refunds won’t reach the site.' });
+  const ev = storeReady() ? await getJSON<{ type: string; at: string }>('stripe:lastevent').catch(() => null) : null;
+  out.push(ev
+    ? { ok: 'ok', text: `Last message from Stripe’s webhook: ${ev.type}, ${new Date(ev.at).toLocaleString('en-GB', { timeZone: 'Europe/London' })}.` }
+    : { ok: 'bad', text: 'No message has arrived from Stripe’s webhook yet. In Stripe → Developers → Webhooks, check the endpoint is https://theeventsguy.co.uk/api/stripe/webhook (in the same mode as your key), and that STRIPE_WEBHOOK_SECRET is that endpoint’s signing secret. The endpoint’s “Event deliveries” tab shows why any failed.' });
   const last = await lastCheckoutError();
   if (last) out.push({ ok: 'warn', text: `Last checkout that failed: ${last.plan}, ${new Date(last.at).toLocaleString('en-GB', { timeZone: 'Europe/London' })}: ${last.message}` });
   return out;

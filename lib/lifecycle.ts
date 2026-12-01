@@ -1,5 +1,5 @@
 // Membership emails and access changes driven by Stripe's webhook (app/api/stripe/webhook).
-import { del, getValue, setValue, storeReady } from './store';
+import { claimOnce, del, getValue, setValue, storeReady } from './store';
 import { getUser, loginToken, saveUser, userByEmail, type User } from './users';
 import { sendEmail } from './email';
 import { renderNotice, type TemplateKey } from './templates';
@@ -84,4 +84,16 @@ export async function mail(to: string | null, m: Mail) {
   if (!to) return false;
   const r = await renderNotice(m.key, m.vars, m.url);
   return sendEmail({ to, subject: r.subject, text: r.text, html: r.html, tag: m.key });
+}
+
+/** Tell the team (email and Slack) about a new member, once per checkout: the checkout return page
+ *  and Stripe's webhook both call this, and whichever runs first sends it. */
+export async function newMemberAlert(sessionId: string, o: { email: string | null; customer: string; plan: string | null; amount: number | null; currency: string | null; live: boolean }) {
+  if (storeReady() && !(await claimOnce(`member-alert:${sessionId}`, 90 * 86400))) return;
+  const { alertsTo, teamAlert } = await import('./alerts');
+  await teamAlert(alertsTo(), `New member: ${o.email ?? o.customer}${o.plan ? ` (${o.plan})` : ''}`, [
+    `${o.email ?? 'No email'} subscribed${o.plan ? ` on the ${o.plan} plan` : ''}.`,
+    o.amount != null && `Paid: ${money(o.amount, o.currency ?? 'gbp')}`,
+    !o.live && 'Stripe TEST mode',
+    `Stripe customer: https://dashboard.stripe.com/${o.live ? '' : 'test/'}customers/${o.customer}`]);
 }

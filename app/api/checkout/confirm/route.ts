@@ -5,10 +5,10 @@ import { quarterOf } from '@/lib/release';
 import { linkMembership } from '@/lib/membership';
 import { normEmail, sessionUser } from '@/lib/users';
 import { claimOnce, del, storeReady } from '@/lib/store';
-import { MAILS, endedKey, mail, startMembership } from '@/lib/lifecycle';
+import { MAILS, endedKey, mail, newMemberAlert, startMembership } from '@/lib/lifecycle';
 import { emailSignIn } from '@/lib/signin';
 
-type Session = { status: string; customer: string; subscription: Sub | null; customer_details?: { email?: string | null } };
+type Session = { status: string; customer: string; subscription: Sub | null; customer_details?: { email?: string | null }; amount_total?: number | null; currency?: string | null; livemode?: boolean };
 
 // Stripe sends the buyer here after payment. We check the session with Stripe (never trusting
 // the URL alone) and give this browser a signed access cookie for the membership it paid for.
@@ -39,6 +39,8 @@ export async function GET(req: Request) {
   else if (storeReady()) await del(endedKey(s.customer));
   // One welcome email per checkout, shared with the Stripe webhook (whichever runs first sends it).
   if (email && storeReady() && await claimOnce(`welcome:${id}`, 90 * 86400)) await mail(email, MAILS.welcome(base, email, plan, until));
+  // Team email and Slack, once per checkout (shared with the webhook), so it never depends on the webhook alone.
+  await newMemberAlert(id, { email, customer: s.customer, plan, amount: s.amount_total ?? null, currency: s.currency ?? null, live: s.livemode !== false });
   // Not signed in (or signed in as someone else): go straight on to the sign-in code we email to
   // the address they paid with. Owning that inbox proves it's theirs; signing in then picks the
   // membership up from Stripe. Meanwhile this device already has the membership (cookie below).
