@@ -5,6 +5,7 @@ import { emailLog, emailReady } from '@/lib/email';
 import { publicEmail } from '@/lib/alerts';
 import { saveEmailTemplate, saveFormText, saveTestRecipients, sendTestEmail } from '@/app/portal/actions';
 import { testSettings } from '@/lib/testmail';
+import { paymentChecks } from '@/lib/paycheck';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
 const TAGS: Record<string, string> = {
@@ -41,10 +42,15 @@ export async function EmailsAdmin({ sp, adminEmail }: { sp: Record<string, strin
     ? await renderEvents(k as 'reminder' | 'digest', SAMPLE_VARS, { items: [{ name: 'Retail Expo (sample)', when: 'Tomorrow · 18 Nov 2026', where: 'ExCeL, London', url: '#' }], manageUrl: '#', unsubscribeUrl: '#' })
     : await renderNotice(k, SAMPLE_VARS, '#')] as const)));
   const formKeys = Object.keys(FORMS) as FormKey[];
+  const pay = await paymentChecks();
   const forms = Object.fromEntries(await Promise.all(formKeys.map(async k => [k, await formCopy(k)] as const)));
 
   return (
     <div className="emails-admin">
+      <section className="acc-card" id="payments">
+        <h2>Payments (Stripe)</h2>
+        <ul className="status-list">{pay.map(c => <li key={c.text} className={c.ok}>{c.text}</li>)}</ul>
+      </section>
       <section className="acc-card">
         <h2>Email sending</h2>
         <ul className="status-list">

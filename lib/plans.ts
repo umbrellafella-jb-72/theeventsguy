@@ -2,9 +2,10 @@
 //   Quarterly: recurring, every 3 months  → STRIPE_PRICE_QUARTERLY
 //   Yearly:    recurring, every 12 months → STRIPE_PRICE_YEARLY
 // The labels shown on the site come from NEXT_PUBLIC_PRICE_QUARTERLY / NEXT_PUBLIC_PRICE_YEARLY
-// (e.g. "£45") so the page always matches what Stripe charges. Yearly members get the 30-day rolling
-// release, so paying for a year never unlocks the year's data at once. Quarterly members see the
-// calendar quarter their current billing period started in, in full, and nothing beyond it.
+// (e.g. "£45") so the page always matches what Stripe charges. Yearly members see a rolling six
+// months in full (lib/release.ts), so paying for a year never unlocks the whole year at once.
+// Quarterly members see the calendar quarter their current billing period started in, in full,
+// and the free-account view outside it.
 export type PlanKey = 'quarterly' | 'yearly';
 export type Plan = { key: PlanKey; name: string; price: string; per: string; note: string; priceId: string | undefined; best?: boolean };
 

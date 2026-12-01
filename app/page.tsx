@@ -9,10 +9,12 @@ import { getAccess } from '@/lib/access';
 import { YEARLY_MONTHS, currentMonthKey, eventsIn, events, featuredFirst, media, monthLabel, monthSummaries, quarterSummaries, todayKey } from '@/lib/data';
 import { plans } from '@/lib/plans';
 import { YearAhead } from '@/components/YearAhead';
+import { publicEmail } from '@/lib/alerts';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ checkout?: string; plan?: string }> }) {
+  const sp = await searchParams;
   const access = await getAccess();
   const summaries = monthSummaries();
   const cur = currentMonthKey();
@@ -100,12 +102,13 @@ export default async function Home() {
             <div className="plans">
               <ul className="ticks plans-ticks">
                 <li>Every event’s venue, price, booking link, speakers and sponsors — your whole quarter, or a rolling {YEARLY_MONTHS} months on the yearly plan</li>
-                <li>Names, dates and cities for the whole year, so you can plan and save early</li>
+                <li>Plan ahead: the next three months listed whatever your plan, so you can save early</li>
                 <li>Awards deadlines, judges, fees and entry links</li>
                 <li>The full podcasts & webinars directory</li>
                 <li>Calendar sync, reminders and new-event emails</li>
                 <li>{CHARITY.share} of your subscription goes to {CHARITY.name}</li>
               </ul>
+              {sp.checkout === 'failed' && <p className="note banner" role="alert">Sorry, we couldn’t start the {sp.plan === 'yearly' ? 'yearly' : sp.plan === 'quarterly' ? 'quarterly' : ''} checkout just now, and you haven’t been charged. Please try again in a few minutes, or email {publicEmail()}.</p>}
               <div className="plan-grid">
                 {plans().map(pl => (
                   <div key={pl.key} className={`price-card plan${pl.best ? ' is-best' : ''}`}>
@@ -119,7 +122,7 @@ export default async function Home() {
                   </div>
                 ))}
               </div>
-              <p className="muted plans-foot">Both plans get the same access. Already a member? <Link href="/login">Sign in</Link>.</p>
+              <p className="muted plans-foot">Quarterly covers the calendar quarter you join in; yearly a rolling {YEARLY_MONTHS} months. Already a member? <Link href="/login">Sign in</Link>.</p>
             </div>
           </section>
         )}
