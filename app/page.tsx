@@ -122,7 +122,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                   </div>
                 ))}
               </div>
-              <p className="muted plans-foot">Quarterly covers the calendar quarter you join in; yearly a rolling {YEARLY_MONTHS} months. Already a member? <Link href="/login">Sign in</Link>.</p>
+              <p className="muted plans-foot">Quarterly covers the calendar quarter you join in; yearly a rolling {YEARLY_MONTHS} months. By choosing a plan you agree to our <Link href="/terms">terms and conditions</Link>, including the 14-day refund guarantee. Already a member? <Link href="/login">Sign in</Link>.</p>
             </div>
           </section>
         )}
