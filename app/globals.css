@@ -899,3 +899,6 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .nav-join { border: 1.5px solid currentColor; border-radius: var(--radius-sm); padding: 4px 10px; }
 .acc-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
 .acc-actions form { margin: 0; }
+.resend-form { margin: 12px 0 4px; }
+.resend-form .linkish { font-size: inherit; }
+.small .linkish, .linkish.small { font-size: 14px; }

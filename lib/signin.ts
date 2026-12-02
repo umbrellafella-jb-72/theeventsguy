@@ -10,14 +10,20 @@ import { claimOnce, del, getJSON, redis, safePath } from './store';
 
 export const PENDING = 'eg_pending';
 const TTL = 30 * 60, MAX_TRIES = 5;
-type Pending = { h: string; tries: number; next: string; news: boolean; name: string | null; link?: string };
+// hs/links: every code and link sent for this address in the last 30 minutes (newest first, up to 3),
+// so asking twice (or a double tap) never makes the first email's code stop working.
+type Pending = { h?: string; hs?: string[]; tries: number; next: string; news: boolean; name: string | null; link?: string; links?: string[] };
 const K = (email: string) => `logincode:${email}`;
 const hash = (email: string, code: string) => createHash('sha256').update(`${process.env.ACCESS_SECRET}:${email}:${code}`).digest('hex');
 
 /** A new 6-digit code for this address (replacing any earlier one). */
 export async function newLoginCode(email: string, o: { next: string; news: boolean; name: string | null; link?: string }): Promise<string> {
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  await redis('SET', K(email), JSON.stringify({ h: hash(email, code), tries: 0, ...o } satisfies Pending), 'EX', TTL);
+  const prev = await pendingFor(email);
+  const hs = [hash(email, code), ...(prev?.hs ?? (prev?.h ? [prev.h] : []))].slice(0, 3);
+  const links = [...(o.link ? [o.link] : []), ...(prev?.links ?? (prev?.link ? [prev.link] : []))].slice(0, 3);
+  // A new code resets the wrong-code count; sending is itself limited to 5 an address per 15 minutes.
+  await redis('SET', K(email), JSON.stringify({ hs, links, tries: 0, next: o.next, news: o.news, name: o.name ?? prev?.name ?? null } satisfies Pending), 'EX', TTL);
   return code;
 }
 /** Extra details from the sign-in form (name, roundup tick) for whichever way they finish. */
@@ -28,10 +34,12 @@ export async function checkLoginCode(email: string, code: string): Promise<CodeR
   const p = await pendingFor(email);
   if (!p) return { ok: false, why: 'expired' };
   if (p.tries >= MAX_TRIES) return { ok: false, why: 'locked' };
-  const a = Buffer.from(hash(email, code.replace(/\D/g, ''))), b = Buffer.from(p.h);
-  if (a.length === b.length && timingSafeEqual(a, b)) {
+  const a = Buffer.from(hash(email, code.replace(/\D/g, '')));
+  const match = (p.hs ?? (p.h ? [p.h] : [])).some(h => { const b = Buffer.from(h); return a.length === b.length && timingSafeEqual(a, b); });
+  if (match) {
     await del(K(email));
-    if (p.link) await claimOnce(`login-used:${p.link}`, 3600); // the emailed button can't be used after the code
+    // the emailed buttons can't be used after the code
+    for (const l of p.links ?? (p.link ? [p.link] : [])) await claimOnce(`login-used:${l}`, 3600);
     return { ok: true, p };
   }
   const tries = p.tries + 1;
@@ -70,7 +78,9 @@ export async function emailSignIn(base: string, email: string, o: { next: string
   const code = await newLoginCode(email, { next: o.next, news: Boolean(o.news), name: o.name ?? null, link: token.split('.')[1] });
   const link = `${base}/api/login/verify?token=${encodeURIComponent(token)}&next=${encodeURIComponent(o.next)}${o.news ? '&news=1' : ''}`;
   const m = await renderNotice('login', { code: `${code.slice(0, 3)} ${code.slice(3)}` }, link);
-  const sent = await sendEmail({ to: email, subject: m.subject, text: m.text, html: m.html, tag: 'login' });
+  // Never put the code in the subject: it would show on lock screens, inbox previews and the admin log.
+  const subject = m.subject.includes(code.slice(0, 3)) ? 'Your sign-in code for The Events Guy' : m.subject;
+  const sent = await sendEmail({ to: email, subject, text: m.text, html: m.html, tag: 'login' });
   if (!sent && process.env.NODE_ENV !== 'production') console.log(`[login] sign-in link for ${email}: ${link} (code ${code})`);
   return { sent, cookie: pendingCookie(email) };
 }

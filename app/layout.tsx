@@ -8,6 +8,7 @@ import { generatedAt } from '@/lib/data';
 import { Logo } from '@/components/Art';
 import { CHARITY } from '@/lib/charity';
 import { CookieConsent, CookieSettingsLink } from '@/components/CookieConsent';
+import { SubmitOnce } from '@/components/SubmitOnce';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Saira+Stencil+One&display=swap" rel="stylesheet" />
       </head>
       <body>
+        <SubmitOnce />
         <a className="skip-link" href="#main">Skip to main content</a>
         <header className="site-head">
           <div className="wrap">

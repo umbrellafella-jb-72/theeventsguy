@@ -21,7 +21,7 @@ type Def = Template & { label: string; when: string; group: 'Account' | 'Members
 export const TEMPLATES: Record<TemplateKey, Def> = {
   login: {
     group: 'Account', label: 'Sign-in code and link', when: 'Someone signs in or creates an account (also used as “forgotten password”: there are no passwords).',
-    subject: 'Your sign-in code: {code}', heading: 'Your sign-in code is {code}',
+    subject: 'Your sign-in code for The Events Guy', heading: 'Your sign-in code is {code}',
     body: 'Type this code on the page where you asked to sign in. It works once, for 30 minutes.\n\nReading this on the device you want to use? Press the button instead.\n\nIf you didn’t ask for this, you can ignore this email.',
     button: 'Sign in on this device', vars: { code: 'the 6-digit sign-in code (must be in the email: without it people can only use the button)' },
   },

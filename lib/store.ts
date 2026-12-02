@@ -63,6 +63,14 @@ export async function allIn<T>(set: string, key: (id: string) => string): Promis
 export async function claimOnce(key: string, ttlSeconds: number): Promise<boolean> {
   return (await redis<string | null>('SET', key, '1', 'NX', 'EX', ttlSeconds)) === 'OK';
 }
+/** Like claimOnce, but the same browser (fingerprint) may claim again within `graceSeconds`:
+ *  a second tap on a slow phone shouldn't be told "already used". */
+export async function claimOnceFor(key: string, ttlSeconds: number, fp: string, graceSeconds: number): Promise<boolean> {
+  const now = Math.floor(Date.now() / 1000);
+  if ((await redis<string | null>('SET', key, `${fp}|${now}`, 'NX', 'EX', ttlSeconds)) === 'OK') return true;
+  const [was, at] = String((await redis<string | null>('GET', key)) ?? '').split('|');
+  return was === fp && now - Number(at) <= graceSeconds;
+}
 export async function getValue(key: string): Promise<string | null> { return redis<string | null>('GET', key); }
 export async function setValue(key: string, value: string): Promise<void> { await redis('SET', key, value); }
 

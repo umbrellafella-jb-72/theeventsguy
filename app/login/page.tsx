@@ -12,15 +12,15 @@ export const dynamic = 'force-dynamic';
 
 const CODE_ERRORS: Record<string, string> = {
   bad: 'That code isn’t right. Check the email and try again.',
-  expired: 'That code has expired. Request a fresh one below.',
-  locked: 'Too many wrong codes. Request a fresh one below.',
+  expired: 'That code has expired. Send yourself a new one below.',
+  locked: 'Too many wrong codes. Send yourself a new one below.',
   slow: 'Too many attempts. Please wait a few minutes and try again.',
 };
 
 /** Shows a masked address (j•••@gainratio.co.uk) so people can see which inbox to check. */
 const mask = (e: string) => { const [u, d] = e.split('@'); return `${u.slice(0, 1)}${'•'.repeat(Math.max(2, Math.min(5, u.length - 1)))}@${d}`; };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string; bad?: string; off?: string; suspended?: string; next?: string; slow?: string; used?: string; failed?: string; mode?: string; code?: string; left?: string; paid?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string; bad?: string; off?: string; suspended?: string; next?: string; slow?: string; used?: string; failed?: string; mode?: string; code?: string; left?: string; paid?: string; resent?: string }> }) {
   const sp = await searchParams;
   const join = sp.mode === 'join';
   const optin = await formCopy('optin');
@@ -45,15 +45,17 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <h1>{sp.paid ? 'Payment done — one last step' : 'Check your email'}</h1>
             {sp.paid && <p className="note" role="status">Thanks for joining. Your membership is active. To set up your account (billing, calendar sync and reminders on any device), enter the code we’ve just emailed you.</p>}
             <p>We’ve sent a 6-digit code and a sign-in button to <b>{mask(waiting)}</b>{sp.paid ? ', the address you paid with' : ''}.</p>
+            {sp.resent && <p className="note" role="status">New code sent. Any code from the last 30 minutes works.</p>}
             {sp.code && CODE_ERRORS[sp.code] && <p className="note" role="alert" id="code-error">{CODE_ERRORS[sp.code]}{sp.code === 'bad' && sp.left ? ` ${sp.left} ${sp.left === '1' ? 'try' : 'tries'} left.` : ''}</p>}
             <form action="/api/login/code" method="post" className="code-form">
               <label htmlFor="code">Enter the code from the email</label>
-              <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus
+              <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus
                 placeholder="123 456" aria-invalid={sp.code ? true : undefined} aria-describedby={sp.code ? 'code-error' : 'code-hint'} />
               <button className="btn btn-primary" type="submit">{join ? 'Create my account' : 'Sign in'}</button>
             </form>
-            <p className="muted small" id="code-hint">Reading the email on another device, like your phone? Type the code here. Or press the button in the email to sign in on that device instead. Both work once, for 30 minutes.</p>
-            <p className="muted small">No email? Check spam, or <Link href={switchTo(join ? 'join' : 'signin')}>try again with a different address</Link>.</p>
+            <p className="muted small" id="code-hint">Reading the email on another device, like your phone? Type the code here. Or press the button in the email to sign in on that device instead. Codes and buttons work for 30 minutes.</p>
+            <form action="/api/login/resend" method="post" className="resend-form"><span className="muted small">No email? Check spam and Promotions, or </span><button className="linkish small" type="submit">send me a new code</button></form>
+            <p className="muted small"><Link href={switchTo(join ? 'join' : 'signin')}>Use a different email address</Link></p>
           </>
         ) : (
           <>
