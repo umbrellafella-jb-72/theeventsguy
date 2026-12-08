@@ -912,3 +912,5 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .page-hero-actions .btn-secondary:focus-visible { outline-color: var(--torc); }
 .page-hero-actions .btn-primary { border-color: var(--glen); }
 @media (max-width: 480px) { .page-hero-actions .btn { flex: 1 1 100%; } }
+.page-hero-actions .btn { height: auto; min-height: 44px; padding-block: 10px; line-height: 1.15; text-align: center; }
+@media (max-width: 480px) { .page-hero-actions .btn { padding-inline: var(--space-4); } }
