@@ -29,7 +29,7 @@ export async function userForCustomer(customer: string, email: string | null): P
 export async function rememberCustomer(customer: string, userId: string) { if (storeReady()) await setValue(`cust:${customer}`, userId); }
 
 /** Membership is live again (new or renewed): clear any early-end marker. */
-export async function startMembership(customer: string, u: User | null, paidUntil: number, plan?: 'quarterly' | 'yearly' | null, periodStart?: number | null) {
+export async function startMembership(customer: string, u: User | null, paidUntil: number, plan?: 'halfyearly' | 'quarterly' | 'yearly' | null, periodStart?: number | null) {
   if (!storeReady()) return;
   await del(endedKey(customer));
   if (u) {
@@ -67,8 +67,10 @@ const money = (pence: number, cur = 'gbp') => new Intl.NumberFormat('en-GB', { s
 type Mail = { key: TemplateKey; vars: Record<string, string>; url?: string };
 export const MAILS = {
   welcome: (base: string, email: string, plan: string | null, until: number): Mail => ({ key: 'welcome', url: `${base}/api/login/verify?token=${encodeURIComponent(loginToken(email))}&next=/welcome`, vars: {
-    plan: plan ?? 'membership', until: day(until),
-    access: plan === 'quarterly'
+    plan: plan === 'halfyearly' ? 'half-yearly' : plan ?? 'membership', until: day(until),
+    access: plan === 'halfyearly'
+      ? `Every event and award from today to ${day(until - 86400)} is open in full now: venue, prices, booking links and speakers. Save events to your shortlist and they’ll go straight into your calendar.`
+      : plan === 'quarterly'
       ? 'Every event and award in the calendar quarter you joined is open in full now: venue, prices, booking links and speakers. Save events to your shortlist and they’ll go straight into your calendar.'
       : 'Every event in this month and the next five is open in full: venue, prices, booking links and speakers, moving on a month at a time. Save events to your shortlist and they’ll go straight into your calendar.',
   } }),

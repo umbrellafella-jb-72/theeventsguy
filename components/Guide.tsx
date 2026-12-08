@@ -36,7 +36,8 @@ export default function Guide(props: {
   taxonomy: Taxonomy;
   paid: boolean;
   quarter?: string | null;
-// a quarterly member's quarter, e.g. "Oct – Dec 2026"
+  windowPlan?: string;      // 'half-yearly' (or 'quarterly' for older subscriptions)
+// a half-yearly member's window, e.g. "8 Dec 2026 – 7 Jun 2027"
   previewMonth: string;
   initialMonth: string;
   today: string; // YYYY-MM-DD
@@ -224,7 +225,7 @@ export default function Guide(props: {
                 </div>
               )}
               {paid && props.quarter && (
-                <p className="note member-note"><span>Your quarterly membership covers <b>{props.quarter}</b>: every event and award in it is open in full. Other months up to {aheadLabel(today).split(' – ')[1]} show as listings only, like a free account.</span></p>
+                <p className="note member-note"><span>Your {props.windowPlan ?? 'half-yearly'} membership covers <b>{props.quarter}</b>: every event and award in it is open in full. Other months up to {aheadLabel(today).split(' – ')[1]} show as listings only, like a free account.</span></p>
               )}
               {paid && !props.quarter && (
                 <p className="note member-note"><span>Your yearly membership opens <b>{aheadLabel(today).split(' – ')[0]} – {yearlyLast}</b> in full, and moves on a month at a time (awards go by their entry deadline or ceremony). Save anything you see to your shortlist and calendar feed.</span></p>

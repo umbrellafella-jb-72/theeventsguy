@@ -117,7 +117,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       <section className="acc-card" id="billing">
         <h2>Membership & billing</h2>
-        {sp.already && <p className="note banner" role="status">You already have a membership, so we didn’t start a second one. To switch between quarterly and yearly, use Manage billing.</p>}
+        {sp.already && <p className="note banner" role="status">You already have a membership, so we didn’t start a second one. To switch between half-yearly and yearly, use Manage billing.</p>}
         {member ? (
           <>
             <p>{a.open ? 'This site is in open mode: everything is unlocked.' : <>Your membership is active{renews ? <> and paid up to <b>{renews}</b></> : ''}. Change your card, download invoices or cancel in Stripe’s secure billing page.</>}</p>

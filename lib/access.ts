@@ -7,7 +7,7 @@ export const COOKIE = 'eg_access';
 // access: the browser's sign-in. restore: a 30-minute sign-in link. feed: a member's private calendar
 // feed URL. prefs: the one-click email opt-out link.
 // session: a signed-in account (c = user id). login: a 30-minute emailed sign-in link (c = email).
-// q (access cookies only): the quarter a quarterly member may see in full, e.g. "2026-Q4".
+// q (access cookies only): the window a half-yearly member may see in full, e.g. "2026-12-08..2027-06-07" (older quarterly: "2026-Q4").
 export type Token = { c: string; e: number; t: 'access' | 'restore' | 'feed' | 'prefs' | 'session' | 'login' | 'news' | 'pending'; q?: string };
 // pending: on the device that asked for a sign-in email, which address it's waiting for (so the
 // emailed code can be typed in there). It is NOT a sign-in by itself.
@@ -41,15 +41,15 @@ export function verify(token: string | undefined, type: Token['t']): Token | nul
 }
 
 /** What a viewer may see of the guide: false = not a member; true = rolling 30-day release (yearly);
- *  a date range = a quarterly member's quarter, in full. */
+ *  a date range = a half-yearly member's paid 6 months (or an older quarterly member's quarter), in full. */
 export type Pass = boolean | { from: string; to: string };
 /** paid = any live membership (for menus and prompts); view = what that membership shows (pass to the
- *  data helpers); quarter = a quarterly member's quarter key. */
+ *  data helpers); quarter = the member's window key (see lib/release). */
 export type Access = { paid: boolean; open: boolean; customer: string | null; paymentsReady: boolean; paidUntil: number; quarter: string | null; view: Pass };
 const passFor = (paid: boolean, quarter: string | null): Pass => (!paid ? false : quarter && isQuarter(quarter) ? quarterRange(quarter) : true);
 
 export async function getAccess(): Promise<Access> {
-  const paymentsReady = Boolean(process.env.STRIPE_SECRET_KEY && (process.env.STRIPE_PRICE_QUARTERLY || process.env.STRIPE_PRICE_YEARLY || process.env.STRIPE_PRICE_ID) && process.env.ACCESS_SECRET);
+  const paymentsReady = Boolean(process.env.STRIPE_SECRET_KEY && (process.env.STRIPE_PRICE_HALFYEARLY || process.env.STRIPE_PRICE_YEARLY) && process.env.ACCESS_SECRET);
   if (process.env.ACCESS_MODE === 'open') return { paid: true, open: true, customer: null, paymentsReady, paidUntil: 0, quarter: null, view: true };
   const jar = await cookies();
   const tok = verify(jar.get(COOKIE)?.value, 'access');

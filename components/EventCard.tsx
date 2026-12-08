@@ -53,7 +53,7 @@ export function EventCard({ e, month, past, speakers, paid = false, canSave = pa
         {e.locked ? (
           paid
             ? e.outside
-              ? <p className="ev-lock">Outside your membership quarter. Your quarterly membership opens every event in its calendar quarter in full; this one shows as a listing only.</p>
+              ? <p className="ev-lock">Outside your membership period. Your membership opens every event in the months you’ve paid for in full; this one shows as a listing only.</p>
               : <p className="ev-lock">{e.opensOn ? <>Full details open <b>{releaseLabel(e.opensOn)}</b>, {YEARLY_MONTHS} months ahead.</> : <>Full details open {YEARLY_MONTHS} months ahead, once the date is confirmed.</>} Save it now and it fills in on your shortlist automatically.</p>
             : <p className="ev-lock">Members see the venue, price, booking link, speakers and sponsors, and can save it and add it to their calendar. <a href="/#pricing">Become a member</a></p>
         ) : (

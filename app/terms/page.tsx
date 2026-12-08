@@ -30,7 +30,7 @@ export default function Terms() {
           <table>
             <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Access</th></tr></thead>
             <tbody>
-              <tr><td>Quarterly</td><td>£20 every 3 months</td><td>3 months at a time, renewing until you cancel</td></tr>
+              <tr><td>Half-yearly</td><td>£30 every 6 months</td><td>6 months at a time, from the day you join, renewing until you cancel</td></tr>
               <tr><td>Annual</td><td>£50 a year</td><td>12 months. If you buy before 31 December 2026, access runs to 31 December 2027</td></tr>
               <tr><td>Annual with launch code</td><td>£25 for the first year</td><td>Same as Annual, then the normal Annual price applies</td></tr>
             </tbody>
@@ -44,7 +44,7 @@ export default function Terms() {
         <h2>3. Payment, renewal and cancelling</h2>
         <p>Payments are taken by card through Stripe, our payment provider. We never see or store your full card details.</p>
         <ul>
-          <li><b>Quarterly plans renew automatically</b> every 3 months on the same card until you cancel.</li>
+          <li><b>Half-yearly plans renew automatically</b> every 6 months on the same card until you cancel.</li>
           <li><b>Annual plans</b> renew automatically each year until you cancel. We will remind you by email at least 7 days before any annual renewal.</li>
           <li><b>Cancel any time</b> through <Link href="/account#billing">Account → Manage billing</Link> on the site, or by emailing us. Your access continues to the end of the period you have paid for, and you will not be charged again.</li>
           <li>If a payment fails, we may pause your access until it is paid.</li>
@@ -54,7 +54,7 @@ export default function Terms() {
         <p>If you change your mind, email us within 14 days of your first payment and we will refund you in full, whichever plan you bought and even if you have already used the guide.</p>
         <ul>
           <li><b>Annual renewals</b> are covered too: ask within 14 days of the renewal payment for a full refund of that payment.</li>
-          <li><b>Quarterly renewals</b> are not refunded, but you can cancel at any time to stop the next one.</li>
+          <li><b>Half-yearly renewals</b> are not refunded, but you can cancel at any time to stop the next one.</li>
           <li><b>How to ask:</b> email {mail} from the address on your account, or reply to your receipt. No reason needed.</li>
           <li><b>When you get it:</b> we refund to the card you paid with within 14 days of your request. Your access ends when the refund is made.</li>
           <li><b>Fair use:</b> the guarantee covers one refund per person. We may refuse a refund where we see clear misuse, such as repeated sign-up and refund, or copying the guide in breach of section 5.</li>

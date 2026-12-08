@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Thanks for subscribing — The Events Guy', robots: { index: false, follow: false } };
 
 const UNLOCKED = [
-  ['Your months, in full', 'Quarterly: every event in the quarter you joined. Yearly: a rolling six months, moving on each month.'],
+  ['Your months, in full', 'Half-yearly: every event in the 6 months from the day you joined. Yearly: a rolling six months, moving on each month.'],
   ['Venue, price and booking links', 'Everything you need to decide and book, on every event.'],
   ['Speakers and sponsors', 'See who’s on stage and who’s backing each event.'],
   ['Calendar sync', 'Add events to Google, Outlook or Apple — or subscribe to your shortlist as a live feed.'],

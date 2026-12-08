@@ -48,7 +48,7 @@ export type EventItem = {
   locked?: boolean;
   /** On a member's locked copy: the day (YYYY-MM-DD) its full details are released, or null if its date isn't set. */
   opensOn?: string | null;
-  outside?: boolean;                 // teaser for a quarterly member: outside their quarter
+  outside?: boolean;                 // teaser for a half-yearly member: outside their paid window
 };
 
 export type Speaker = {
@@ -218,7 +218,7 @@ export function released(e: EventItem, now = new Date()): boolean {
 // ---------- Rolling listing ----------
 // Nothing further out than this month plus AHEAD_MONTHS is sent to anyone (apart from featured
 // events): signed-in viewers see those months as listings, and members get details in full
-// (yearly: a rolling 6 months; quarterly: their quarter). Visitors see this month only.
+// (yearly: a rolling 6 months; half-yearly: the 6 months paid for). Visitors see this month only.
 /** The day an event first appears in the guide (null while no date is known). */
 export const listsOn = (e: EventItem) => {
   const dates = [startOf(e), deadlineOf(e)].filter((d): d is string => !!d).sort();
@@ -229,9 +229,9 @@ export function listed(e: EventItem, now = new Date()): boolean {
   const s = startOf(e), dl = deadlineOf(e, now);
   return Boolean((s && s <= cut) || (dl && dl <= cut));
 }
-// ---------- Quarterly members ----------
-// pass: false = not a member; true = yearly (rolling release); { from, to } = a quarterly member's
-// calendar quarter, which they see in full. Outside it they see what a free account sees.
+// ---------- Half-yearly (and older quarterly) members ----------
+// pass: false = not a member; true = yearly (rolling release); { from, to } = a half-yearly member's
+// paid 6 months (or an older quarterly member's quarter), seen in full. Outside it: the free view.
 export type Pass = boolean | { from: string; to: string };
 const isWindow = (p: Pass): p is { from: string; to: string } => typeof p === 'object' && p !== null;
 /** Does this event (its start, or an award's entry deadline) fall in the quarter? */
@@ -240,7 +240,7 @@ export function inQuarter(e: EventItem, w: { from: string; to: string }): boolea
 }
 
 /** May this viewer see that the event exists at all? Visitors: this month and featured only.
- *  Free accounts and members: this month plus the next AHEAD_MONTHS; quarterly members: also their quarter. */
+ *  Free accounts and members: this month plus the next AHEAD_MONTHS; half-yearly members: also their paid window. */
 export function visibleTo(e: EventItem, paid: Pass, signedIn: boolean, previewMonth = currentMonthKey()): boolean {
   return openToAll(e, previewMonth) || (paid === true && released(e)) || ((signedIn || paid !== false) && listed(e)) || (isWindow(paid) && inQuarter(e, paid));
 }

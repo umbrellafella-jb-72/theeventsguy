@@ -31,7 +31,7 @@ export const TEMPLATES: Record<TemplateKey, Def> = {
     subject: 'Welcome to The Events Guy', heading: 'Welcome to The Events Guy',
     body: 'Thanks for joining on the {plan} plan. Your membership runs to {until} and renews automatically.\n\n{access}\n\nUse the button to sign in on any device. It works once, for 30 minutes. After that, request a fresh link with this email address.',
     button: 'Sign in and get started',
-    vars: { plan: 'quarterly or yearly', until: 'the date the paid period ends', access: 'what their plan opens up (worded by the site for quarterly or yearly)' },
+    vars: { plan: 'half-yearly or yearly', until: 'the date the paid period ends', access: 'what their plan opens up (worded by the site for half-yearly or yearly)' },
   },
   paymentFailed: {
     group: 'Membership', label: 'Payment failed', when: 'A renewal payment fails (Stripe retries).',
@@ -149,7 +149,7 @@ export async function renderEvents(key: 'reminder' | 'digest', vars: Record<stri
 
 /** Made-up values for previews and test sends. */
 export const SAMPLE_VARS: Record<string, string> = {
-  plan: 'quarterly', until: '17 February 2027', date: '17 February 2027', amount: '£45.00', first_name: 'Alex',
-  access: 'Every event and award in the calendar quarter you joined is open in full now: venue, prices, booking links and speakers.',
+  plan: 'half-yearly', until: '8 June 2027', date: '8 June 2027', amount: '£30.00', first_name: 'Alex',
+  access: 'Every event and award from today to 7 June 2027 is open in full now: venue, prices, booking links and speakers.',
   subject: 'Headline sponsorship', company: 'Acme Retail', code: '482 913', first_event: 'Retail Expo', headline: 'Retail Expo is tomorrow', count: '3', s: 's',
 };

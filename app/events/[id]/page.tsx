@@ -1,6 +1,6 @@
 import { hiddenSheetSpeakers } from '@/lib/portal';
 import { storeReady } from '@/lib/store';
-import { quarterLabel } from '@/lib/release';
+import { quarterLabel, windowPlan } from '@/lib/release';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -50,7 +50,7 @@ export default async function EventPage({ params, searchParams }: Props) {
               : <p>Your guide lists this month and the next {AHEAD_MONTHS} months{from ? <>, so this one appears from <b>{releaseLabel(from)}</b></> : '. This one appears once its date is confirmed'}. Yearly members see {YEARLY_MONTHS} months ahead in full.</p>}
           </> : <>
             <h1>Register free to see this event</h1>
-            <p>Visitors see this month’s events. A free account lists the next {AHEAD_MONTHS} months as well, quarterly members get their quarter in full and yearly members a rolling {YEARLY_MONTHS} months.</p>
+            <p>Visitors see this month’s events. A free account lists the next {AHEAD_MONTHS} months as well, half-yearly members the 6 months they’ve paid for and yearly members a rolling {YEARLY_MONTHS} months, in full.</p>
           </>}
           <div className="lock-actions">
             {!signedIn && !access.paid && <Link className="btn btn-primary" href={`/login?next=${encodeURIComponent(`/events/${e.id}`)}`}>Register free</Link>}
@@ -143,8 +143,8 @@ export default async function EventPage({ params, searchParams }: Props) {
           ) : (
             access.paid && access.quarter ? (
             <div className="lock-panel ev-page-lock">
-              <h2>Outside your membership quarter</h2>
-              <p>Your quarterly membership opens every event in <b>{quarterLabel(access.quarter)}</b> in full. This one falls outside it, so you see the listing only. Switch to the yearly plan for a rolling {YEARLY_MONTHS} months in full, all year.</p>
+              <h2>Outside your membership period</h2>
+              <p>Your {windowPlan(access.quarter)} membership opens every event in <b>{quarterLabel(access.quarter)}</b> in full. This one falls outside it, so you see the listing only. Switch to the yearly plan for a rolling {YEARLY_MONTHS} months in full, all year.</p>
               <div className="ev-actions" style={{ marginTop: 16 }}><EventActions e={teaser(e, access.view)} paid full={false} canSave /></div>
             </div>
             ) : access.paid ? (

@@ -94,21 +94,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                 <details open><summary>What’s in the guide?</summary><p>Every UK, Irish and European ecommerce, retail and digital marketing event we can find — big expos, invite-only retailer dinners, regional meetups, awards with their entry deadlines — plus a directory of podcasts and webinars.</p></details>
                 <details><summary>How fresh is it?</summary><p>The listings are re-checked and updated every week. Each event shows whether its date is confirmed by the organiser, tentative (projected from last year) or still to be announced.</p></details>
                 <details><summary>How do the tags work?</summary><p>Each event has an area (UK & Ireland or Europe), one format (conference, expo, meetup, dinner, awards…), any number of topics (AI, Shopify, DTC, payments, agencies…), a region or country and a price band. Combine them to narrow the year to what matters to you.</p></details>
-                <details><summary>What does each plan open up?</summary><p><b>Quarterly:</b> every event and award in the calendar quarter you join (Jan–Mar, Apr–Jun, Jul–Sep or Oct–Dec) opens in full straight away; each renewal moves you on to the quarter it starts in. <b>Yearly:</b> a rolling {YEARLY_MONTHS} months in full, this month and the next five, moving on a month at a time (awards go by their entry deadline or ceremony, whichever comes first).</p></details>
+                <details><summary>What does each plan open up?</summary><p><b>Half-yearly:</b> every event and award in the 6 months from the day you join opens in full straight away; each renewal opens the next 6 months. <b>Yearly:</b> a rolling {YEARLY_MONTHS} months in full, this month and the next five, moving on a month at a time (awards go by their entry deadline or ceremony, whichever comes first).</p></details>
                 <details><summary>What does a free account show?</summary><p>This month in full, and the next three months listed: each event’s name, date, city and organiser. You can save events and searches, and set up a speaker, sponsor or organiser profile. Upgrade any time for full details.</p></details>
                 <details><summary>Can I cancel?</summary><p>Yes, any time from your account. You keep access until the end of the period you’ve paid for.</p></details>
               </div>
             </div>
             <div className="plans">
               <ul className="ticks plans-ticks">
-                <li>Every event’s venue, price, booking link, speakers and sponsors — your whole quarter, or a rolling {YEARLY_MONTHS} months on the yearly plan</li>
+                <li>Every event’s venue, price, booking link, speakers and sponsors — the 6 months you’ve paid for on the half-yearly plan, or a rolling {YEARLY_MONTHS} months on the yearly plan</li>
                 <li>Plan ahead: the next three months listed whatever your plan, so you can save early</li>
                 <li>Awards deadlines, judges, fees and entry links</li>
                 <li>The full podcasts & webinars directory</li>
                 <li>Calendar sync, reminders and new-event emails</li>
                 <li>{CHARITY.share} of your subscription goes to {CHARITY.name}</li>
               </ul>
-              {sp.checkout === 'failed' && <p className="note banner" role="alert">Sorry, we couldn’t start the {sp.plan === 'yearly' ? 'yearly' : sp.plan === 'quarterly' ? 'quarterly' : ''} checkout just now, and you haven’t been charged. Please try again in a few minutes, or email {publicEmail()}.</p>}
+              {sp.checkout === 'failed' && <p className="note banner" role="alert">Sorry, we couldn’t start the {sp.plan === 'yearly' ? 'yearly' : sp.plan === 'halfyearly' ? 'half-yearly' : ''} checkout just now, and you haven’t been charged. Please try again in a few minutes, or email {publicEmail()}.</p>}
               <div className="plan-grid">
                 {plans().map(pl => (
                   <div key={pl.key} className={`price-card plan${pl.best ? ' is-best' : ''}`}>
@@ -122,7 +122,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                   </div>
                 ))}
               </div>
-              <p className="muted plans-foot">Quarterly covers the calendar quarter you join in; yearly a rolling {YEARLY_MONTHS} months. By choosing a plan you agree to our <Link href="/terms">terms and conditions</Link>, including the 14-day refund guarantee. Already a member? <Link href="/login">Sign in</Link>.</p>
+              <p className="muted plans-foot">Half-yearly covers the 6 months from the day you join; yearly a rolling {YEARLY_MONTHS} months. By choosing a plan you agree to our <Link href="/terms">terms and conditions</Link>, including the 14-day refund guarantee. Already a member? <Link href="/login">Sign in</Link>.</p>
             </div>
           </section>
         )}

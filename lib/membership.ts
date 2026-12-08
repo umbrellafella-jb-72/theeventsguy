@@ -3,7 +3,7 @@ import { ensureUser, saveUser, type User } from './users';
 import { storeReady } from './store';
 
 /** After checkout: make sure the payer has an account with the membership on it. */
-export async function linkMembership(email: string | null | undefined, customer: string, paidUntil: number, plan?: 'quarterly' | 'yearly' | null, periodStart?: number | null): Promise<User | null> {
+export async function linkMembership(email: string | null | undefined, customer: string, paidUntil: number, plan?: 'halfyearly' | 'quarterly' | 'yearly' | null, periodStart?: number | null): Promise<User | null> {
   if (!storeReady() || !email) return null;
   try { return await ensureUser(email, { customer, paidUntil, plan, periodStart }); } catch (err) { console.error('[membership] link failed', err); return null; }
 }

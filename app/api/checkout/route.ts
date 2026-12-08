@@ -5,7 +5,7 @@ import { getAccess } from '@/lib/access';
 import { planFor } from '@/lib/plans';
 import { recordCheckoutError } from '@/lib/paycheck';
 
-// Starts a Stripe Checkout subscription for the chosen plan (quarterly or yearly) and sends the
+// Starts a Stripe Checkout subscription for the chosen plan (half-yearly or yearly) and sends the
 // visitor to it. Only the plans configured in lib/plans.ts can be bought: the price id never
 // comes from the browser.
 export async function POST(req: Request) {

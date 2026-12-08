@@ -1,5 +1,6 @@
 // Minimal Stripe REST client (no SDK). API version pinned so `current_period_end`
 // stays on the subscription object.
+import { periodWindow } from './release';
 const API = process.env.STRIPE_API_BASE || 'https://api.stripe.com/v1'; // override for local tests only
 const VERSION = '2024-06-20';
 
@@ -33,14 +34,21 @@ export type Sub = {
   items?: { data?: { price?: { recurring?: { interval?: string; interval_count?: number } | null } | null }[] } | null;
 };
 /** Which plan a subscription is on: its metadata, or else its billing interval. */
-export function subPlan(s: Sub | null | undefined): 'quarterly' | 'yearly' | null {
+export type MemberPlan = 'halfyearly' | 'quarterly' | 'yearly';
+export const planFromInterval = (r: { interval?: string; interval_count?: number } | null | undefined): MemberPlan | null =>
+  r?.interval === 'year' ? 'yearly' : r?.interval === 'month' && r.interval_count === 6 ? 'halfyearly' : r?.interval === 'month' && r.interval_count === 3 ? 'quarterly' : null;
+export function subPlan(s: Sub | null | undefined): MemberPlan | null {
   if (!s) return null;
-  if (s.metadata?.plan === 'quarterly' || s.metadata?.plan === 'yearly') return s.metadata.plan;
-  const r = s.items?.data?.[0]?.price?.recurring;
-  return r?.interval === 'year' ? 'yearly' : r?.interval === 'month' && r.interval_count === 3 ? 'quarterly' : null;
+  const m = s.metadata?.plan; if (m === 'halfyearly' || m === 'quarterly' || m === 'yearly') return m;
+  return planFromInterval(s.items?.data?.[0]?.price?.recurring);
 }
-/** The quarter a quarterly subscription's current period opens (null for yearly or unknown). */
-export const subQuarter = (s: Sub | null | undefined, quarterOf: (u: number) => string) => (s && subPlan(s) === 'quarterly' ? quarterOf(s.current_period_start) : null);
+/** The window a subscription's current period opens in full: half-yearly = the paid 6 months,
+ *  quarterly (older) = its calendar quarter; null for yearly or unknown. */
+export const subQuarter = (s: Sub | null | undefined, quarterOf: (u: number) => string) => {
+  const p = subPlan(s); if (!s || !p || p === 'yearly') return null;
+  if (p === 'halfyearly') return periodWindow(s.current_period_start, s.current_period_end);
+  return quarterOf(s.current_period_start);
+};
 
 /** The customer's live subscription, if any. */
 /** The customer's current subscription: if there are several (someone bought twice), the one

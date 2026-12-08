@@ -27,7 +27,7 @@ export const isDemoCustomer = (c: string | null | undefined) => Boolean(c && c.s
 
 export type PersonaKey = 'free' | 'member' | 'yearly' | 'lapsed' | 'organiser' | 'sponsor' | 'speaker' | 'admin';
 export type Persona = {
-  key: PersonaKey; label: string; name: string; roles: Role[]; plan: 'none' | 'quarterly' | 'yearly' | 'lapsed';
+  key: PersonaKey; label: string; name: string; roles: Role[]; plan: 'none' | 'halfyearly' | 'yearly' | 'lapsed';
   start: string; blurb: string; tryThis: string[];
 };
 
@@ -35,12 +35,12 @@ export const PERSONAS: Persona[] = [
   { key: 'free', label: 'Free account', name: 'Fran Free', roles: [], plan: 'none', start: '/guide',
     blurb: 'Signed up, never paid.',
     tryThis: ['This month in full; the next 3 months as listings only', 'Save an event to My events', 'Save a search', 'Pricing and checkout prompts'] },
-  { key: 'member', label: 'Member (quarterly)', name: 'Morgan Member', roles: [], plan: 'quarterly', start: '/guide',
-    blurb: 'Quarterly member who joined this calendar quarter.',
-    tryThis: ['Every event in this quarter open in full', 'Outside the quarter: listings only, like a free account', 'Calendar sync and reminders', '“Manage billing” is disabled for demo members'] },
+  { key: 'member', label: 'Member (half-yearly)', name: 'Morgan Member', roles: [], plan: 'halfyearly', start: '/guide',
+    blurb: 'Half-yearly member who joined 10 days ago.',
+    tryThis: ['Every event in the 6 months paid for open in full', 'Outside that: listings only, like a free account', 'Calendar sync and reminders', '“Manage billing” is disabled for demo members'] },
   { key: 'yearly', label: 'Member (yearly)', name: 'Yan Yearly', roles: [], plan: 'yearly', start: '/guide',
     blurb: 'Yearly member on the rolling release.',
-    tryThis: ['A rolling 6 months in full', 'Nothing further out shown', 'Not limited to a quarter'] },
+    tryThis: ['A rolling 6 months in full', 'Nothing further out shown', 'Moves on a month at a time'] },
   { key: 'lapsed', label: 'Lapsed member', name: 'Lee Lapsed', roles: [], plan: 'lapsed', start: '/account',
     blurb: 'Membership ended 10 days ago.',
     tryThis: ['Back to free-account views', 'Renewal prompts', 'Shortlist kept'] },
@@ -70,13 +70,13 @@ const DEMO_IDS = () => PERSONAS.map(p => demoId(p.key));
 
 /** A persona's account in its starting state. */
 function makeUser(p: Persona, saved: string[]): User {
-  const paid = p.plan === 'quarterly' ? nowS() + 80 * DAY : p.plan === 'yearly' ? nowS() + 300 * DAY : p.plan === 'lapsed' ? nowS() - 10 * DAY : 0;
+  const paid = p.plan === 'halfyearly' ? nowS() + 172 * DAY : p.plan === 'yearly' ? nowS() + 300 * DAY : p.plan === 'lapsed' ? nowS() - 10 * DAY : 0;
   return {
     id: demoId(p.key), email: personaEmail(p.key), name: p.name,
     roles: ['registered', ...p.roles], status: 'active',
     createdAt: iso(30), updatedAt: iso(), lastLogin: null,
     customer: p.plan === 'none' ? null : `demo_cus_${p.key}`, paidUntil: paid,
-    plan: p.plan === 'yearly' ? 'yearly' : p.plan === 'none' ? null : 'quarterly', periodStart: p.plan === 'none' ? null : nowS() - 10 * DAY,
+    plan: p.plan === 'yearly' ? 'yearly' : p.plan === 'none' ? null : 'halfyearly', periodStart: p.plan === 'none' ? null : nowS() - 10 * DAY,
     saved: ['free', 'member', 'yearly', 'lapsed'].includes(p.key) ? saved : [], searches: [], prefs: { newEvents: true, reminders: true },
   };
 }

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { siteUrl } from '@/lib/stripe';
+import { siteUrl, planFromInterval, type MemberPlan } from '@/lib/stripe';
 import { claimOnce, storeReady } from '@/lib/store';
 import { MAILS, day, emailForCustomer, endMembership, mail, money, newMemberAlert, startMembership, userForCustomer } from '@/lib/lifecycle';
 import { setJSON } from '@/lib/store';
@@ -25,10 +25,8 @@ function verified(raw: string, header: string | null, secret: string): boolean {
 type Obj = Record<string, any>;
 const planOf = (o: Obj | undefined | null): string | null => {
   const p = o?.metadata?.plan ?? o?.subscription_details?.metadata?.plan ?? o?.lines?.data?.[0]?.metadata?.plan;
-  if (p === 'yearly' || p === 'quarterly') return p;
-  const interval = o?.items?.data?.[0]?.price?.recurring ?? o?.lines?.data?.[0]?.price?.recurring;
-  if (!interval) return null;
-  return interval.interval === 'year' ? 'yearly' : interval.interval === 'month' && interval.interval_count === 3 ? 'quarterly' : null;
+  if (p === 'yearly' || p === 'halfyearly' || p === 'quarterly') return p;
+  return planFromInterval(o?.items?.data?.[0]?.price?.recurring ?? o?.lines?.data?.[0]?.price?.recurring);
 };
 
 export async function POST(req: Request) {
@@ -50,7 +48,7 @@ export async function POST(req: Request) {
         const email = (o.customer_details?.email ?? o.customer_email ?? null)?.toLowerCase() ?? null;
         const until = Math.floor(Date.now() / 1000) + (planOf(o) === 'yearly' ? 365 : 92) * 86400;
         // Membership goes on an existing account with this email; it never signs anyone in.
-        await startMembership(o.customer, await userForCustomer(o.customer, email), until, planOf(o) as 'quarterly' | 'yearly' | null, Math.floor(Date.now() / 1000));
+        await startMembership(o.customer, await userForCustomer(o.customer, email), until, planOf(o) as MemberPlan | null, Math.floor(Date.now() / 1000));
         // One welcome email per checkout, whether this or the checkout return page gets there first.
         if (email && (!storeReady() || await claimOnce(`welcome:${o.id}`, 90 * 86400))) await mail(email, MAILS.welcome(base, email, planOf(o), until));
         await newMemberAlert(o.id, { email, customer: o.customer, plan: planOf(o), amount: o.amount_total ?? null, currency: o.currency ?? null, live: o.livemode !== false });
@@ -58,7 +56,7 @@ export async function POST(req: Request) {
       }
       case 'invoice.paid': {
         const until = o.lines?.data?.[0]?.period?.end;
-        if (o.customer && until) await startMembership(o.customer, await userForCustomer(o.customer, o.customer_email ?? null), until, planOf(o) as 'quarterly' | 'yearly' | null, o.lines?.data?.[0]?.period?.start ?? null);
+        if (o.customer && until) await startMembership(o.customer, await userForCustomer(o.customer, o.customer_email ?? null), until, planOf(o) as MemberPlan | null, o.lines?.data?.[0]?.period?.start ?? null);
         break;
       }
       case 'invoice.payment_failed':

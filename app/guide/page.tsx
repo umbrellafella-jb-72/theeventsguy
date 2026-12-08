@@ -1,6 +1,6 @@
 import { hiddenSheetSpeakers } from '@/lib/portal';
 import { storeReady } from '@/lib/store';
-import { quarterLabel } from '@/lib/release';
+import { quarterLabel, windowPlan } from '@/lib/release';
 import Guide from '@/components/Guide';
 import { getAccess } from '@/lib/access';
 import { sessionUser } from '@/lib/users';
@@ -22,7 +22,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
   // the free month's and featured events in full. Locked details never reach the browser.
   // Visitors who haven't registered see only this month (plus featured events) — the rest isn't sent at all.
   const visitorLocked = !access.paid && !user;
-  // Free accounts and members see this month plus AHEAD_MONTHS listed (yearly: YEARLY_MONTHS in full; quarterly: their quarter in full).
+  // Free accounts and members see this month plus AHEAD_MONTHS listed (yearly: YEARLY_MONTHS in full; half-yearly: their paid 6 months in full).
   const visible = eventsFor(access.view, preview, Boolean(user));
   // First landing (no month, search or filters in the address) shows a 3-event snapshot.
   const snapshot = !Object.keys(sp).some(k => k === 'month' || k === 'q' || k === 'from' || k === 'to' || k.startsWith('f_'));
@@ -34,7 +34,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
       <div className="wrap guide-top">
         <h1>Ecommerce events, month by month</h1>
         <p className="muted" style={{ margin: '8px 0 0' }}>
-          {events.length} events and awards across the UK, Ireland and Europe. Everyone sees this month in full. A free account also lists the next {AHEAD_MONTHS} months; quarterly members get their whole quarter in full and yearly members a rolling {YEARLY_MONTHS} months in full.
+          {events.length} events and awards across the UK, Ireland and Europe. Everyone sees this month in full. A free account also lists the next {AHEAD_MONTHS} months; half-yearly members get the 6 months they’ve paid for in full and yearly members a rolling {YEARLY_MONTHS} months in full.
         </p>
         {sp.welcome && <p className="note banner" role="status">You’re in. Every month is now unlocked — welcome to The Events Guy.</p>}
         {sp.restored && <p className="note banner" role="status">Access restored on this device.</p>}
@@ -46,6 +46,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
         taxonomy={taxonomy}
         paid={access.paid}
         quarter={access.quarter ? quarterLabel(access.quarter) : null}
+        windowPlan={windowPlan(access.quarter)}
         previewMonth={preview}
         initialMonth={initialMonth}
         today={todayKey()}

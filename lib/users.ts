@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { sign, verify } from './access';
 import { addTo, allIn, getJSON, newId, redis, setJSON, storeReady } from './store';
 import type { Role } from './permissions';
-import { quarterOf, quarterRange } from './release';
+import { periodWindow, quarterOf, quarterRange } from './release';
 
 export type SavedSearch = { id: string; name: string; query: string; createdAt: string };
 export type User = {
@@ -17,7 +17,7 @@ export type User = {
   // Membership (Stripe). A free account has no customer.
   customer: string | null;
   paidUntil: number;             // unix seconds; 0 = never paid
-  plan?: 'quarterly' | 'yearly' | null;
+  plan?: 'halfyearly' | 'quarterly' | 'yearly' | null;
   periodStart?: number | null;   // unix seconds: start of the current billing period
   // Free-account features
   saved: string[];               // shortlisted event ids
@@ -91,8 +91,11 @@ export function sessionCookie(userId: string) {
   return { name: SESSION, value: sign({ c: userId, e, t: 'session' }), options: { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/', expires: new Date(e * 1000) } };
 }
 export const loginToken = (email: string) => sign({ c: normEmail(email), e: Math.floor(Date.now() / 1000) + 30 * 60, t: 'login' });
-/** A quarterly member's quarter ("2026-Q4"), or null for yearly members and everyone else. */
-export const userQuarter = (u: User | null) => (u && u.plan === 'quarterly' && u.periodStart ? quarterOf(u.periodStart) : null);
+/** The window a member sees in full: half-yearly = the 6 months paid for ("2026-12-08..2027-06-07"),
+ *  quarterly (older) = its quarter ("2026-Q4"); null for yearly members and everyone else. */
+export const userQuarter = (u: User | null) => (!u || !u.periodStart ? null
+  : u.plan === 'halfyearly' ? periodWindow(u.periodStart, u.paidUntil)
+  : u.plan === 'quarterly' ? quarterOf(u.periodStart) : null);
 export const isMember = (u: User | null) => Boolean(u && u.customer && u.paidUntil + 3 * 86400 > Date.now() / 1000);
 /** What a member's account shows of the guide (see Pass in lib/data). */
 export const userPass = (u: User | null): boolean | { from: string; to: string } => {

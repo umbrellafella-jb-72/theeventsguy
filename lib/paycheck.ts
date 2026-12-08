@@ -17,12 +17,12 @@ export async function paymentChecks(): Promise<Check[]> {
   const live = /^(sk|rk)_live_/.test(key);
   out.push({ ok: 'ok', text: `Stripe key is set (${live ? 'LIVE mode: real payments' : 'test / sandbox mode'}).` });
   for (const pl of plans()) {
-    const env = pl.key === 'quarterly' ? 'STRIPE_PRICE_QUARTERLY' : 'STRIPE_PRICE_YEARLY';
+    const env = pl.key === 'halfyearly' ? 'STRIPE_PRICE_HALFYEARLY' : 'STRIPE_PRICE_YEARLY';
     if (!pl.priceId) { out.push({ ok: 'bad', text: `${pl.name}: ${env} isn’t set, so the plan shows “Not available yet”. Add the price ID in Vercel and redeploy.` }); continue; }
     if (!pl.priceId.startsWith('price_')) { out.push({ ok: 'bad', text: `${pl.name}: ${env} is “${pl.priceId.slice(0, 12)}…”, which isn’t a price ID. It should start price_ (a prod_ ID is the product, not the price). Open the product in Stripe, click the ${pl.name.toLowerCase()} price and copy its ID.` }); continue; }
     try {
       const p = await stripe<Price>(`/prices/${encodeURIComponent(pl.priceId)}`);
-      const want = pl.key === 'quarterly' ? { interval: 'month', count: 3 } : { interval: 'year', count: 1 };
+      const want = pl.key === 'halfyearly' ? { interval: 'month', count: 6 } : { interval: 'year', count: 1 };
       const problems = [
         !p.active && 'the price is archived in Stripe',
         p.type !== 'recurring' && 'it’s a one-off price; it needs to be Recurring',

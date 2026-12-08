@@ -18,7 +18,7 @@ export default function CharityPayments() {
         <p><a href={CHARITY.url} target="_blank" rel="noopener noreferrer">{CHARITY.name}<span className="sr-only"> (opens in a new tab)</span></a>, registered charity number {CHARITY.number} (England and Wales). {CHARITY.blurb}</p>
 
         <h2>How much goes to the charity</h2>
-        <p><b>{CHARITY.share} of every subscription payment</b>, quarterly or yearly, worked out <Fill v={CHARITY_PAYMENTS.basis} />.</p>
+        <p><b>{CHARITY.share} of every subscription payment</b>, half-yearly or yearly, worked out <Fill v={CHARITY_PAYMENTS.basis} />.</p>
         <p>Refunded payments aren’t included, because the money is returned to you.</p>
 
         <h2>When it’s paid</h2>
