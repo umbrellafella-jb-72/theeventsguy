@@ -18,12 +18,12 @@ function load(siteKey: string) {
   return loading;
 }
 
-export function ProtectedForm({ siteKey, action, className, children, id }: { siteKey: string; action: string; className?: string; children: ReactNode; id?: string }) {
+export function ProtectedForm({ siteKey, action, className, children, id, to = '/api/apply' }: { siteKey: string; action: string; className?: string; children: ReactNode; id?: string; to?: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
   const warm = () => { if (siteKey) load(siteKey).catch(() => {}); };
   return (
-    <form ref={ref} id={id} className={className} action="/api/apply" method="post" onFocus={warm} onPointerDown={warm}
+    <form ref={ref} id={id} className={className} action={to} method="post" onFocus={warm} onPointerDown={warm}
       onSubmit={async e => {
         if (!siteKey) return; // plain form
         e.preventDefault();

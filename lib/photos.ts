@@ -44,8 +44,20 @@ export const photoPath = (id: string, v: number | string = Date.now()) => `/api/
 export const isStoredPhoto = (img: string | null | undefined, id: string) => !!img && img.startsWith(`/api/speaker-photo/${encodeURIComponent(id)}`);
 
 /** Resize and store. Returns false if it isn't an image we can read. */
+/** JPEG, PNG or WebP, judged by the file's first bytes (not the name or the browser's label). */
+export function photoKind(b: Buffer | Uint8Array): 'jpeg' | 'png' | 'webp' | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return 'png';
+  if (b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'webp';
+  return null;
+}
+
 export async function storePhoto(id: string, bytes: Buffer | Uint8Array, style: PhotoStyle = 'guy'): Promise<boolean> {
   try {
+    const kind = photoKind(bytes);
+    if (!kind) return false;
+    const meta = await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata();
+    if (meta.format !== kind) return false; // the bytes must really be what they claim
     const orig = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate().resize(400, 400, { fit: 'cover', position: 'attention' }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
     await redis('SET', ORIG(id), orig.toString('base64'));
     await publish(id, orig, style);

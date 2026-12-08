@@ -3,7 +3,8 @@ import { siteUrl } from '@/lib/stripe';
 import { clientIp, storeReady, tooMany } from '@/lib/store';
 import { createLead, FORM_LABELS, updateLead, type LeadForm } from '@/lib/leads';
 import { setMarketing } from '@/lib/marketing';
-import { logBlocked, sendEmail } from '@/lib/email';
+import { logBlocked, safeFirstName, sendEmail } from '@/lib/email';
+import { verifyRecaptcha } from '@/lib/recaptcha';
 import { renderNotice } from '@/lib/templates';
 import { enquiriesTo, publicEmail } from '@/lib/alerts';
 import { postSlack } from '@/lib/slack';
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
   // People are limited to 5 enquiries an hour per IP address.
   if (get('eg_hp_check')) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), 'the hidden anti-spam field was filled in'); return back; }
   if (await tooMany(`enquire:${clientIp(req)}`, 5, 3600)) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), 'more than 5 enquiries in an hour from one connection'); return back; }
+  const captcha = await verifyRecaptcha(get('captcha'), 'enquiry', clientIp(req));
+  if (!captcha.ok) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), `reCAPTCHA: ${captcha.reason ?? 'refused'}${get('captcha_error') ? ` — in the browser: ${get('captcha_error').slice(0, 200)}` : ''}${captcha.score !== undefined ? ` (score ${captcha.score})` : ''}`); return back; }
   const email = get('email').toLowerCase();
   const ok = get('name') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && (form === 'awards' ? get('quiz') : get('message'));
   if (!ok) return NextResponse.redirect(`${base}${form === 'awards' ? awardsBack : `/${form}`}#enquire`, 303);
@@ -50,7 +53,9 @@ export async function POST(req: Request) {
     lead ? { label: 'Open the lead', url: `${base}/admin?tab=leads&lead=${lead.id}` } : undefined);
 
   // Acknowledgement to them (wording: Admin → Emails & forms)
-  const ack = await renderNotice(`ack_${form}`, { first_name: get('name').split(' ')[0] }, form === 'awards' ? `${base}${awardsBack}` : `${base}/guide`);
+  // At most 2 acknowledgements a day to one address, so the form can't be used to spam someone.
+  if (await tooMany(`ack:${email}`, 2, 86400)) { await logBlocked(FORM_LABELS[form], email, 'acknowledgement skipped: this address already had 2 today (the enquiry itself was saved)'); return back; }
+  const ack = await renderNotice(`ack_${form}`, { first_name: safeFirstName(get('name')) }, form === 'awards' ? `${base}${awardsBack}` : `${base}/guide`);
   // Replies go to the public address, so the private alert inbox (ENQUIRIES_TO) is never shown to the sender.
   await sendEmail({ to: email, replyTo: publicEmail(), subject: ack.subject, text: ack.text, html: ack.html, tag: `ack_${form}` });
   return back;

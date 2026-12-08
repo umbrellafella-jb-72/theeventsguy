@@ -87,3 +87,12 @@ export function noticeEmail(o: { heading: string; paras: string[]; bodyHtml?: st
   <p style="color:#4f5a5b;font-size:13px;line-height:1.5;margin:16px 0 0">${esc(o.footer ?? 'The Events Guy · theeventsguy.co.uk')}</p></div></div>`;
   return { text, html };
 }
+
+
+/** A first name that is safe to echo back in an automatic email: letters only, no links, short. */
+export function safeFirstName(name: string): string {
+  const first = (name || '').trim().split(/\s+/)[0] ?? '';
+  if (!first || /https?:|www\.|[./@:]/i.test(first) || first.length > 30) return 'there';
+  const clean = first.replace(/[^\p{L}'\-]/gu, '');
+  return clean.length >= 1 ? clean : 'there';
+}

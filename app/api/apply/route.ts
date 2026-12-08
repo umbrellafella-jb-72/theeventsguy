@@ -3,7 +3,7 @@ import { siteUrl } from '@/lib/stripe';
 import { clientIp, storeReady, tooMany } from '@/lib/store';
 import { createLead, FORM_LABELS, updateLead, type LeadForm } from '@/lib/leads';
 import { setMarketing } from '@/lib/marketing';
-import { logBlocked, sendEmail } from '@/lib/email';
+import { logBlocked, safeFirstName, sendEmail } from '@/lib/email';
 import { renderNotice } from '@/lib/templates';
 import { enquiriesTo, publicEmail } from '@/lib/alerts';
 import { verifyRecaptcha } from '@/lib/recaptcha';
@@ -100,7 +100,8 @@ export async function POST(req: Request) {
     profileId ? { label: 'Review and approve', url: `${base}/admin?tab=queue` } : lead ? { label: 'Open the lead', url: `${base}/admin?tab=leads&lead=${lead.id}` } : undefined);
 
   // Acknowledgement (wording: Admin → Emails & forms)
-  const ack = await renderNotice(`ack_${form}`, { first_name: name.split(' ')[0], company }, `${base}/login?next=${isSponsor ? '/portal/sponsor' : '/portal/speaker'}`);
+  if (await tooMany(`ack:${email}`, 2, 86400)) { await logBlocked(FORM_LABELS[form], email, 'acknowledgement skipped: this address already had 2 today (the application itself was saved)'); return done; }
+  const ack = await renderNotice(`ack_${form}`, { first_name: safeFirstName(name), company: /https?:|www\./i.test(company) ? '' : company }, `${base}/login?next=${isSponsor ? '/portal/sponsor' : '/portal/speaker'}`);
   await sendEmail({ to: email, replyTo: publicEmail(), subject: ack.subject, text: ack.text, html: ack.html, tag: `ack_${form}` });
   return done;
 }

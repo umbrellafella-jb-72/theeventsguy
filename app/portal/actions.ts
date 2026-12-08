@@ -79,7 +79,7 @@ export async function saveSpeakerProfile(f: FormData) {
   let fresh = false;
   const file = f.get('photo');
   if (file && typeof file === 'object' && 'arrayBuffer' in file && (file as File).size > 0) {
-    if ((file as File).size > 5_000_000 || !/^image\//.test((file as File).type)) redirect(back('photo=bad'));
+    if ((file as File).size > 5_000_000 || !/^image\/(jpeg|png|webp)$/.test((file as File).type)) redirect(back('photo=bad'));
     if (!(await storePhoto(t.id, Buffer.from(await (file as File).arrayBuffer()), style))) redirect(back('photo=bad'));
     photoStored = true; fresh = true;
   }
