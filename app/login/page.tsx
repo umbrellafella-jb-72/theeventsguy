@@ -17,7 +17,7 @@ const CODE_ERRORS: Record<string, string> = {
   slow: 'Too many attempts. Please wait a few minutes and try again.',
 };
 
-/** Shows a masked address (j•••@gainratio.co.uk) so people can see which inbox to check. */
+/** Shows a masked address (j•••@example.com) so people can see which inbox to check. */
 const mask = (e: string) => { const [u, d] = e.split('@'); return `${u.slice(0, 1)}${'•'.repeat(Math.max(2, Math.min(5, u.length - 1)))}@${d}`; };
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ sent?: string; expired?: string; bad?: string; off?: string; suspended?: string; next?: string; slow?: string; used?: string; failed?: string; mode?: string; code?: string; left?: string; paid?: string; resent?: string }> }) {
