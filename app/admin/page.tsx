@@ -1,4 +1,5 @@
 import { EmailsAdmin } from '@/components/admin/EmailsAdmin';
+import { ReportPage, ReportingGrid } from '@/components/admin/Reporting';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { pageUser } from '@/lib/guard';
@@ -35,7 +36,7 @@ function Actions({ it, tab }: { it: Item; tab: string }) {
   );
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ saved?: string; test?: string; key?: string; reset?: string; li?: string; tab?: string; q?: string; done?: string; status?: string; form?: string; lead?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ saved?: string; test?: string; key?: string; reset?: string; li?: string; tab?: string; q?: string; done?: string; status?: string; form?: string; lead?: string; metric?: string }> }) {
   const sp = await searchParams;
   const { me } = await pageUser('/admin');
   if (!can(me, 'reporting.view')) redirect('/account');
@@ -187,18 +188,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
 
-      {tab === 'reporting' && (
-        <div className="stats-grid">
-          {[
-            ['Accounts', users.length], ['New in 30 days', users.filter(u => u.createdAt > since).length], ['Members', users.filter(isMember).length],
-            ['Organisers', users.filter(u => u.roles.includes('organiser')).length], ['Sponsors', users.filter(u => u.roles.includes('sponsor')).length], ['Speakers', users.filter(u => u.roles.includes('speaker')).length],
-            ['Speaker profiles live', speakers.filter(p => p.status === 'published').length], ['Sponsor profiles live', sponsors.filter(p => p.status === 'published').length], ['Opportunities live', opps.filter(o => o.status === 'published').length],
-            ['Waiting for approval', pending.length], ['Enquiries (30 days)', enquiries.filter(e => e.createdAt > since).length], ['Replies (30 days)', enquiries.reduce((n, e) => n + e.messages.filter(m => m.at > since).length, 0) - enquiries.filter(e => e.createdAt > since).length],
-            ['New leads', newLeads.length], ['Leads (30 days)', leads.filter(l => l.createdAt > since).length], ['Leads won', leads.filter(l => l.status === 'won').length],
-            ['Open reports', openReports.length], ['Saved events', users.reduce((n, u) => n + u.saved.length, 0)], ['Events in the guide', events.length],
-          ].map(([l, n]) => <div key={l as string}><b>{n}</b><span>{l}</span></div>)}
-        </div>
-      )}
+      {tab === 'reporting' && (() => {
+        const d = { users, speakers, sponsors, opps, enquiries, leads, reports, events, pendingCount: pending.length, pending: pending.map(p => ({ title: p.title, sub: p.sub, updatedAt: p.updatedAt })) };
+        return sp.metric ? <ReportPage d={d} slug={sp.metric} /> : <ReportingGrid d={d} />;
+      })()}
     </div>
   );
 }

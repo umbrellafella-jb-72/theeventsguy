@@ -1,10 +1,11 @@
-# Refreshes the listings from the Google Sheet every Monday (and on demand).
+# Refreshes the listings from the master Google Sheet every morning (and on demand from the Actions tab).
+# Only commits when something changed. Needs the SHEET_ID secret; the sheet must be shared "Anyone with the link: Viewer".
 # Pushing the new data/events.json makes Vercel redeploy automatically.
-name: Weekly listings refresh
+name: Listings refresh
 
 on:
   schedule:
-    - cron: '17 6 * * 1'   # 06:17 UTC every Monday
+    - cron: '17 5 * * *'   # 05:17 UTC every day
   workflow_dispatch: {}
 
 permissions:
@@ -20,6 +21,7 @@ jobs:
       - run: npm ci
       - name: Pull the tabs and rebuild tags
         env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
           SHEET_CSV_URL: ${{ secrets.SHEET_CSV_URL }}
           SHEET_CSV_URL_EUROPE: ${{ secrets.SHEET_CSV_URL_EUROPE }}
           SHEET_CSV_URL_AWARDS: ${{ secrets.SHEET_CSV_URL_AWARDS }}
@@ -28,9 +30,9 @@ jobs:
         run: npm run sync
       - name: Commit if anything changed
         run: |
-          if git diff --quiet -- data/events.json; then echo "No changes"; exit 0; fi
+          if git diff --quiet -- data/events.json data/changes.json; then echo "No changes"; exit 0; fi
           git config user.name "theeventsguy-bot"
           git config user.email "theeventsguy-bot@users.noreply.github.com"
-          git add data/events.json
-          git commit -m "Weekly listings refresh $(date -u +%Y-%m-%d)"
+          git add data/events.json data/changes.json
+          git commit -m "Listings refresh $(date -u +%Y-%m-%d)"
           git push

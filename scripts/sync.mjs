@@ -2,10 +2,11 @@
 // Monthly refresh: pulls the sheet's tabs and writes data/events.json.
 //
 //   npm run sync -- path/to/multi-tab-export      a "## Sheet name:" export holding every tab
-//   npm run sync                                   download each tab from its CSV export URL (GitHub Action)
+//   npm run sync                                   download the master sheet (GitHub Action, daily)
 //
-// Each tab's CSV link goes in its own env var (see TABS below):
-//   https://docs.google.com/spreadsheets/d/<SHEET_ID>/export?format=csv&gid=<TAB_GID>
+// Set SHEET_ID (the long id in the sheet's link, or the whole link) and the tabs are found by name.
+// The sheet must be shared "Anyone with the link: Viewer" so the Action can read it without signing in.
+// Older setup still works: one CSV link per tab in SHEET_CSV_URL, SHEET_CSV_URL_EUROPE, …
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { parse } from 'csv-parse/sync';
 import { buildDataset } from './tagging.mjs';
@@ -19,15 +20,29 @@ const TABS = [
   { tab: 'Speakers', kind: 'speakers', env: 'SHEET_CSV_URL_SPEAKERS', key: 'Name', optional: true },
 ];
 
+const GS = process.env.SHEET_BASE || 'https://docs.google.com'; // override for tests only
 const input = process.argv[2];
 const csv = text => parse(text, { columns: true, skip_empty_lines: true, relax_column_count: true, bom: true });
 
-async function download(url, tab) {
-  const res = await fetch(url, { redirect: 'follow' });
-  if (!res.ok) throw new Error(`Could not download "${tab}" (${res.status}). Is it shared "anyone with the link"?`);
+async function download(url, tab, html = false) {
+  const res = await fetch(url, { redirect: 'manual' }).then(r => (r.status >= 300 && r.status < 400 && !/accounts\.google\.com/.test(r.headers.get('location') ?? '') ? fetch(r.headers.get('location'), { redirect: 'follow' }) : r));
+  if (res.status >= 300 && res.status < 400) throw new Error(`Google asked for a sign-in instead of giving "${tab}". Share the sheet "Anyone with the link: Viewer".`);
+  if (!res.ok) throw new Error(`Could not download "${tab}" (${res.status}). Is the sheet shared "Anyone with the link: Viewer"?`);
   const text = await res.text();
-  if (/^\s*<!doctype html/i.test(text)) throw new Error(`Got a sign-in page instead of CSV for "${tab}" — check the sharing setting.`);
+  if (/accounts\.google\.com|ServiceLogin/.test(res.url) || (!html && /^\s*<!doctype html/i.test(text))) throw new Error(`Google asked for a sign-in instead of giving "${tab}". Share the sheet "Anyone with the link: Viewer".`);
   return text;
+}
+
+/** The sheet's tabs and their ids, read from its public HTML view (needs link sharing). */
+async function sheetTabs(id) {
+  const html = await download(`${GS}/spreadsheets/d/${id}/htmlview`, 'tab list', true);
+  const tabs = [...html.matchAll(/id="sheet-button-(\d+)"[^>]*>(?:<[^>]+>)*([^<]+)</g)].map(m => ({ gid: m[1], name: m[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim() }));
+  if (!tabs.length) {
+    const alt = [...html.matchAll(/\{name:\s*"([^"]+)"[^}]*?gid:\s*"?(\d+)/g)].map(m => ({ name: m[1].replace(/\\u0026/g, '&'), gid: m[2] }));
+    if (alt.length) return alt;
+    throw new Error('Could not read the list of tabs. Is the sheet shared "Anyone with the link: Viewer"?');
+  }
+  return tabs;
 }
 
 async function loadTabs() {
@@ -43,12 +58,24 @@ async function loadTabs() {
     }
     return { out, source: 'file' };
   }
+  const id = (process.env.SHEET_ID || '').match(/[-\w]{25,}/)?.[0];
+  if (id) {
+    const tabs = await sheetTabs(id);
+    console.log('  Tabs in the sheet:', tabs.map(t => t.name).join(' | '));
+    const norm = s => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const t of TABS) {
+      const hit = tabs.find(x => norm(x.name) === norm(t.tab)) ?? tabs.find(x => norm(x.name).startsWith(norm(t.tab)));
+      if (!hit) { if (!t.optional) throw new Error(`The sheet has no "${t.tab}" tab (found: ${tabs.map(x => x.name).join(', ')}). Rename the tab or update TABS in scripts/sync.mjs.`); continue; }
+      out[t.tab] = csv(await download(`${GS}/spreadsheets/d/${id}/export?format=csv&gid=${hit.gid}`, t.tab));
+    }
+    return { out, source: 'google-sheet' };
+  }
   for (const t of TABS) {
     const url = process.env[t.env];
     if (!url) { if (!t.optional) console.warn(`! ${t.env} not set — "${t.tab}" skipped`); continue; }
     out[t.tab] = csv(await download(url, t.tab));
   }
-  if (!Object.keys(out).length) throw new Error('No tabs loaded. Give a file path or set the SHEET_CSV_URL* variables.');
+  if (!Object.keys(out).length) throw new Error('No sheet to read. Add the SHEET_ID secret in GitHub (Settings → Secrets and variables → Actions), or give a file path.');
   return { out, source: 'google-sheet' };
 }
 
@@ -71,6 +98,9 @@ await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 // The first run has nothing to compare with, so it records no additions.
 let previous = null;
 try { previous = JSON.parse(await readFile(new URL('../data/events.json', import.meta.url), 'utf8')); } catch {}
+// Safety stop: a half-empty sheet (a tab cleared or renamed by mistake) must not wipe the guide.
+if (previous?.events?.length > 100 && data.events.length < previous.events.length * 0.5 && !process.env.SYNC_ALLOW_DROP)
+  throw new Error(`Stopped: the sheet gives ${data.events.length} listings, down from ${previous.events.length}. Nothing was changed. If that's intended, run the sync once with SYNC_ALLOW_DROP=1.`);
 const before = new Set((previous?.events ?? []).map(e => e.id));
 const added = previous ? data.events.filter(e => !before.has(e.id)).map(e => e.id) : [];
 await writeFile(new URL('../data/events.json', import.meta.url), JSON.stringify(data, null, 1));
