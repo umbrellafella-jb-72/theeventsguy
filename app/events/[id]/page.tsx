@@ -38,13 +38,16 @@ export default async function EventPage({ params, searchParams }: Props) {
   const signedIn = Boolean(await sessionUser());
   if (!visibleTo(e, access.view, signedIn)) {
     // Nothing about the event itself: not its name, date or city.
-    const from = listsOn(e);
+    const yearly = access.view === true;
+    const from = yearly ? opensOn(e) : listsOn(e);
     return (
       <div className="wrap section">
         <div className="lock-panel ev-page-lock">
           {signedIn || access.paid ? <>
             <h1>This event isn’t listed yet</h1>
-            <p>Your guide lists this month and the next {AHEAD_MONTHS} months{from ? <>, so this one appears from <b>{releaseLabel(from)}</b></> : '. This one appears once its date is confirmed'}. Yearly members see {YEARLY_MONTHS} months ahead in full.</p>
+            {yearly
+              ? <p>Your yearly membership opens a rolling {YEARLY_MONTHS} months in full{from ? <>, so this one opens on <b>{releaseLabel(from)}</b></> : '. This one opens once its date is confirmed'}.</p>
+              : <p>Your guide lists this month and the next {AHEAD_MONTHS} months{from ? <>, so this one appears from <b>{releaseLabel(from)}</b></> : '. This one appears once its date is confirmed'}. Yearly members see {YEARLY_MONTHS} months ahead in full.</p>}
           </> : <>
             <h1>Register free to see this event</h1>
             <p>Visitors see this month’s events. A free account lists the next {AHEAD_MONTHS} months as well, quarterly members get their quarter in full and yearly members a rolling {YEARLY_MONTHS} months.</p>
