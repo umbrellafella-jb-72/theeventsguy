@@ -7,6 +7,8 @@ import { saveEmailTemplate, saveFormText, saveTestRecipients, sendSlackTest, sen
 import { testSettings } from '@/lib/testmail';
 import { paymentChecks } from '@/lib/paycheck';
 import { slackReady } from '@/lib/slack';
+import { MiniEditor } from './MiniEditor';
+import { cleanHtml, isRich, plainToHtml } from '@/lib/richtext';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
 const TAGS: Record<string, string> = {
@@ -105,7 +107,7 @@ export async function EmailsAdmin({ sp, adminEmail }: { sp: Record<string, strin
       )}
 
       <h2 className="admin-sub">Email wording</h2>
-      <p className="muted">Edit what each email says. Words in {'{curly brackets}'} are filled in when it’s sent. Links and buttons are added by the site. Blank lines start a new paragraph. <b>Reset</b> puts back the original wording.</p>
+      <p className="muted">Edit what each email says. Words in {'{curly brackets}'} are filled in when it’s sent. The button is added by the site. Use the toolbar for bold, links and lists. <b>Reset</b> puts back the original wording.</p>
       {groups.map(g => (
         <section key={g} className="tpl-group"><h3>{g}</h3>
           {keys.filter(k => TEMPLATES[k].group === g).map(k => {
@@ -119,7 +121,7 @@ export async function EmailsAdmin({ sp, adminEmail }: { sp: Record<string, strin
                     <input type="hidden" name="key" value={k} />
                     <label>Subject<input name="subject" defaultValue={t.subject} maxLength={200} required /></label>
                     <label>Heading<input name="heading" defaultValue={t.heading} maxLength={200} required /></label>
-                    <label>Message<textarea name="body" rows={7} defaultValue={t.body} maxLength={4000} required /></label>
+                    <MiniEditor name="body" id={`tpl-${k}-body`} label="Message" initial={isRich(t.body) ? cleanHtml(t.body) : plainToHtml(t.body)} vars={Object.keys(d.vars)} />
                     {d.button !== undefined && <label>Button<input name="button" defaultValue={t.button ?? ''} maxLength={80} /></label>}
                     {d.footer !== undefined && <label>Footer line<input name="footer" defaultValue={t.footer ?? ''} maxLength={300} /></label>}
                     {Object.keys(d.vars).length > 0 && <p className="hint">You can use: {Object.entries(d.vars).map(([v, why], i) => <span key={v}>{i ? ' · ' : ''}<code>{`{${v}}`}</code> {why}</span>)}</p>}

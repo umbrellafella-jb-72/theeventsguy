@@ -308,7 +308,7 @@ export async function saveEmailTemplate(f: FormData) {
   const key = str(f, 'key', 40);
   if (!isTemplateKey(key)) redirect('/admin?tab=emails');
   if (f.get('reset') === '1') { await resetTemplate(key); redirect(`/admin?tab=emails&saved=${key}&reset=1#tpl-${key}`); }
-  await saveTemplate(key, { subject: str(f, 'subject', 200), heading: str(f, 'heading', 200), body: str(f, 'body', 4000), button: str(f, 'button', 80), footer: str(f, 'footer', 300) });
+  await saveTemplate(key, { subject: str(f, 'subject', 200), heading: str(f, 'heading', 200), body: str(f, 'body', 12000), button: str(f, 'button', 80), footer: str(f, 'footer', 300) });
   redirect(`/admin?tab=emails&saved=${key}#tpl-${key}`);
 }
 export async function sendSlackTest() {

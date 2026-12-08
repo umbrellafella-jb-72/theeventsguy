@@ -4,6 +4,7 @@
 // which are filled in when the email is sent (unknown ones are left as typed so mistakes show).
 import { getJSON, setJSON, del, storeReady } from './store';
 import { noticeEmail, eventsEmail } from './email';
+import { cleanHtml, emailStyles, htmlToText, isRich } from './richtext';
 
 export type TemplateKey =
   | 'login' | 'welcome' | 'paymentFailed' | 'renewing' | 'cancelling' | 'ended' | 'refunded'
@@ -128,16 +129,25 @@ export async function getTemplate(key: TemplateKey): Promise<Template & { edited
   const pick = (f: keyof Template) => (o && typeof o[f] === 'string' && o[f]!.trim() ? o[f] : d[f]);
   return { subject: pick('subject')!, heading: pick('heading')!, body: pick('body')!, button: pick('button'), footer: pick('footer'), edited: Boolean(o) };
 }
-export async function saveTemplate(key: TemplateKey, t: Partial<Template>) { await setJSON(K(key), t); }
+export async function saveTemplate(key: TemplateKey, t: Partial<Template>) { await setJSON(K(key), { ...t, ...(t.body && isRich(t.body) ? { body: cleanHtml(t.body) } : {}) }); }
 export async function resetTemplate(key: TemplateKey) { await del(K(key)); }
 
 export const fill = (s: string, vars: Record<string, string>) => s.replace(/\{([a-z_]+)\}/g, (m, k) => (k in vars ? vars[k] : m));
-const paras = (body: string, vars: Record<string, string>) => fill(body, vars).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+const paras = (body: string, vars: Record<string, string>) => (isRich(body) ? htmlToText(fillHtml(body, vars)) : fill(body, vars)).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+const escV = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+/** Formatted text with its {placeholders} filled in (values escaped, so they can't add HTML). */
+const fillHtml = (body: string, vars: Record<string, string>) => fill(cleanHtml(body), Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escV(v)])));
+/** The message part of a notice email, from plain or formatted text. */
+function bodyParts(body: string, vars: Record<string, string>) {
+  if (!isRich(body)) return { paras: paras(body, vars) };
+  const html = fillHtml(body, vars);
+  return { paras: [], bodyHtml: emailStyles(html), bodyText: htmlToText(html) };
+}
 
 /** A branded email from a template: subject, text and HTML ready for sendEmail. */
 export async function renderNotice(key: TemplateKey, vars: Record<string, string>, buttonUrl?: string) {
   const t = await getTemplate(key);
-  const mail = noticeEmail({ heading: fill(t.heading, vars), paras: paras(t.body, vars), ...(t.button && buttonUrl ? { button: { label: fill(t.button, vars), url: buttonUrl } } : {}) });
+  const mail = noticeEmail({ heading: fill(t.heading, vars), ...bodyParts(t.body, vars), ...(t.button && buttonUrl ? { button: { label: fill(t.button, vars), url: buttonUrl } } : {}) });
   return { subject: fill(t.subject, vars), ...mail };
 }
 /** An events-list email (reminders, new events) from a template. */

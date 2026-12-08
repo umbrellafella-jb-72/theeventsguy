@@ -75,12 +75,14 @@ export function eventsEmail(o: { heading: string; intro: string; items: { name: 
 }
 
 /** A short branded email: heading, paragraphs, optional button. For auto-replies and membership emails. */
-export function noticeEmail(o: { heading: string; paras: string[]; button?: { label: string; url: string }; footer?: string }) {
-  const text = [o.heading, '', ...o.paras.flatMap(p => [p, '']), o.button ? `${o.button.label}: ${o.button.url}\n` : '', o.footer ?? 'The Events Guy · theeventsguy.co.uk'].join('\n');
+/** paras: plain paragraphs (escaped here). bodyHtml/bodyText: formatted text from the editor,
+ *  already cleaned and filled in (lib/richtext), used instead of paras. */
+export function noticeEmail(o: { heading: string; paras: string[]; bodyHtml?: string; bodyText?: string; button?: { label: string; url: string }; footer?: string }) {
+  const text = [o.heading, '', ...(o.bodyHtml ? [o.bodyText ?? '', ''] : o.paras.flatMap(p => [p, ''])), o.button ? `${o.button.label}: ${o.button.url}\n` : '', o.footer ?? 'The Events Guy · theeventsguy.co.uk'].join('\n');
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#121a1c">
   <div style="background:#17262b;color:#edeeea;padding:20px 24px;border-top:4px solid #c9992e"><b style="font-size:13px;letter-spacing:.1em">THE EVENTS GUY</b>
   <h1 style="margin:8px 0 0;font-size:22px;text-transform:uppercase">${esc(o.heading)}</h1></div>
-  <div style="padding:20px 24px;background:#fafaf7">${o.paras.map(p => `<p style="margin:0 0 14px;line-height:1.55">${esc(p)}</p>`).join('')}
+  <div style="padding:20px 24px;background:#fafaf7">${o.bodyHtml ?? o.paras.map(p => `<p style="margin:0 0 14px;line-height:1.55">${esc(p)}</p>`).join('')}
   ${o.button ? `<p style="margin:18px 0"><a href="${esc(o.button.url)}" style="background:#0a6449;color:#fff;padding:12px 18px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block">${esc(o.button.label)}</a></p>` : ''}
   <p style="color:#4f5a5b;font-size:13px;line-height:1.5;margin:16px 0 0">${esc(o.footer ?? 'The Events Guy · theeventsguy.co.uk')}</p></div></div>`;
   return { text, html };
