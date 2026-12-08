@@ -8,7 +8,7 @@ export function PageHero({ eyebrow, title, intro, scene, children }: { eyebrow: 
           <div className="eyebrow">{eyebrow}</div>
           <h1>{title}</h1>
           <p>{intro}</p>
-          {children}
+          {children ? <div className="hero-actions page-hero-actions">{children}</div> : null}
         </div>
         <PortScene scene={scene} className="page-hero-art" align="xMaxYMax" />
       </div>

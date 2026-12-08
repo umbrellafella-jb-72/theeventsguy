@@ -904,3 +904,11 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .small .linkish, .linkish.small { font-size: 14px; }
 .admin-sub-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .admin-sub-row details.confirm form { margin-top: 8px; max-width: 420px; }
+/* Page hero buttons: spaced, same height, and the secondary one as an outline on the dark band. */
+.page-hero-actions { align-items: center; }
+.page-hero-actions .btn { min-width: 0; }
+.page-hero-actions .btn-secondary { background: transparent; color: var(--on-harbour); border-color: rgba(237, 238, 234, .55); }
+.page-hero-actions .btn-secondary:hover { background: rgba(237, 238, 234, .1); border-color: var(--on-harbour); }
+.page-hero-actions .btn-secondary:focus-visible { outline-color: var(--torc); }
+.page-hero-actions .btn-primary { border-color: var(--glen); }
+@media (max-width: 480px) { .page-hero-actions .btn { flex: 1 1 100%; } }
