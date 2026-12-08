@@ -914,3 +914,26 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 @media (max-width: 480px) { .page-hero-actions .btn { flex: 1 1 100%; } }
 .page-hero-actions .btn { height: auto; min-height: 44px; padding-block: 10px; line-height: 1.15; text-align: center; }
 @media (max-width: 480px) { .page-hero-actions .btn { padding-inline: var(--space-4); } }
+/* Form fields: label text and its required * on one line, then the box, then any hint —
+   so fields side by side line up whether or not they're required or have a hint. */
+.pform label:not(.check) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0; row-gap: 6px; align-content: start; }
+.pform label:not(.check) > input:not([type=checkbox]):not([type=radio]), .pform label:not(.check) > textarea, .pform label:not(.check) > select, .pform label:not(.check) > .hint { flex: 1 0 100%; }
+.pform .req { margin-left: 2px; }
+.pform input:not([type=checkbox]):not([type=radio]), .pform textarea, .pform select { font-weight: 400; }
+.pform input::placeholder, .pform textarea::placeholder { font-weight: 400; color: var(--ink-muted); opacity: .8; }
+.pform .hint { font-family: var(--font-sans); letter-spacing: 0; text-transform: none; margin-top: 0; }
+.pform .field-row { align-items: start; }
+/* Enquiry and application forms (.enquiry): label + required * on one line, then the box, then
+   any hint; side-by-side fields line up; checkboxes and the roundup tick sit beside their text. */
+.enquiry .field-row { align-items: flex-start; }
+.enquiry label:not(.check):not(.optin) { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; column-gap: 0; row-gap: 6px; }
+.enquiry label:not(.check):not(.optin) > input, .enquiry label:not(.check):not(.optin) > select, .enquiry label:not(.check):not(.optin) > textarea, .enquiry label:not(.check):not(.optin) > .hint { flex: 1 0 100%; }
+.enquiry .req { margin-left: 2px; color: var(--rowan); }
+.enquiry input, .enquiry select, .enquiry textarea { font-weight: 400; }
+.enquiry input::placeholder, .enquiry textarea::placeholder { font-weight: 400; color: var(--ink-muted); opacity: .8; }
+.enquiry .hint { font-family: var(--font-sans); letter-spacing: 0; text-transform: none; font-weight: 400; margin-top: 0; }
+.enquiry label.check, .enquiry label.optin { flex: 0 0 auto; flex-direction: row; align-items: flex-start; gap: 10px; font-family: var(--font-sans); font-size: 15px; line-height: 21px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--ink); }
+.enquiry label.check { align-items: center; font-weight: 500; }
+.enquiry input[type=checkbox], .enquiry input[type=radio] { width: 18px; height: 18px; padding: 0; margin: 2px 0 0; flex: none; accent-color: var(--glen); }
+.enquiry .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px 16px; }
+.enquiry legend { font-family: var(--font-display); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 10px; }
