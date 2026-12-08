@@ -902,3 +902,5 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .resend-form { margin: 12px 0 4px; }
 .resend-form .linkish { font-size: inherit; }
 .small .linkish, .linkish.small { font-size: 14px; }
+.admin-sub-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.admin-sub-row details.confirm form { margin-top: 8px; max-width: 420px; }

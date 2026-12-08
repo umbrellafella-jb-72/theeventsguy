@@ -3,7 +3,7 @@ import { TEMPLATES, SAMPLE_VARS, getTemplate, renderEvents, renderNotice, type T
 import { FORMS, formCopy, type FormKey } from '@/lib/forms';
 import { emailLog, emailReady } from '@/lib/email';
 import { publicEmail } from '@/lib/alerts';
-import { saveEmailTemplate, saveFormText, saveTestRecipients, sendSlackTest, sendTestEmail } from '@/app/portal/actions';
+import { saveEmailTemplate, saveFormText, saveTestRecipients, sendSlackTest, sendTestEmail, clearEmailLog } from '@/app/portal/actions';
 import { testSettings } from '@/lib/testmail';
 import { paymentChecks } from '@/lib/paycheck';
 import { slackReady } from '@/lib/slack';
@@ -89,7 +89,12 @@ export async function EmailsAdmin({ sp, adminEmail }: { sp: Record<string, strin
 
       {sp.test && <p className="note banner" role="status">{sp.test === 'sent' ? `Test sent to ${sp.of === '1' ? '1 address' : `${sp.of} addresses`}. Check inboxes (and spam).` : sp.test === 'some' ? `Test sent to ${sp.n} of ${sp.of} addresses. The reasons for the others are in Recent emails below.` : sp.test === 'busy' ? 'Too many test emails in the last hour.' : sp.test === 'demo' ? 'Demo accounts can’t receive email. Add addresses under “Who gets test emails”, or sign in with your own account.' : sp.test === 'none' ? 'No one to send to: tick “Me” or add addresses under “Who gets test emails”.' : 'The test didn’t go out. The reason is in Recent emails below.'}</p>}
 
-      <h2 className="admin-sub">Recent emails</h2>
+      <div className="admin-sub-row" id="recent-emails">
+        <h2 className="admin-sub">Recent emails</h2>
+        {log.length > 0 && <details className="confirm"><summary className="btn btn-ghost btn-sm">Clear email log…</summary>
+          <form action={clearEmailLog}><p className="muted small">Removes all {log.length} entries from this list. Emails already sent aren’t affected, and new ones will appear here as usual.</p><button className="btn btn-ghost btn-sm danger" type="submit">Yes, clear the log</button></form></details>}
+      </div>
+      {sp.cleared && <p className="note banner" role="status">Email log cleared.</p>}
       {log.length === 0 ? <p className="muted">No emails recorded yet.</p> : (
         <div className="table-wrap"><table className="mail-log">
           <thead><tr><th>When</th><th>Email</th><th>To</th><th>Result</th></tr></thead>

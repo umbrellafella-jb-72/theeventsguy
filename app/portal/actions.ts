@@ -348,6 +348,15 @@ export async function saveFormText(f: FormData) {
   redirect(`/admin?tab=emails&form=${key}#form-${key}`);
 }
 
+/** Admin → Emails & forms → Recent emails: empty the log (the emails themselves are unaffected). */
+export async function clearEmailLog() {
+  const u = await admin('content.moderate');
+  const { del } = await import('@/lib/store');
+  await del('emaillog');
+  console.info('[admin] email log cleared by', u.email);
+  redirect('/admin?tab=emails&cleared=1#recent-emails');
+}
+
 export async function saveTestRecipients(f: FormData) {
   await admin('content.moderate');
   const { saveTestSettings } = await import('@/lib/testmail');
