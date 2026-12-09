@@ -39,8 +39,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip-link" href="#main">Skip to main content</a>
         <header className="site-head">
           <div className="wrap">
-            <Link href="/" className="logo"><Logo /><small>Ecommerce events</small></Link>
+            <Link href="/" className="logo"><Logo />{" "}<small>Ecommerce events</small><span className="sr-only">, home page</span></Link>
             <nav className="nav" aria-label="Main">
+              <Link href="/" className="nav-home">Home</Link>
               <Link href="/guide">The guide</Link>
               <Link href="/awards">Awards</Link>
               <Link href="/listen">Podcasts</Link>
@@ -67,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="sig"><span>THE EVENTS GUY · THEEVENTSGUY.CO.UK</span></div>
             <p className="foot-charity">{CHARITY.share} of every subscription goes to <a href={CHARITY.url} target="_blank" rel="noopener noreferrer">{CHARITY.name}<span className="sr-only"> (opens in a new tab)</span></a> (registered charity no. {CHARITY.number}). <Link href="/charity-payments">How it’s paid</Link>.</p>
             The Events Guy · theeventsguy.co.uk · Listings last refreshed {updated}. Dates marked tentative are projected from previous editions — always check with the organiser before booking.
-            <p className="foot-links"><Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/data-processing">Data processing</Link> · <Link href="/charity-payments">Charity payments</Link> · <Link href="/cookies">Cookies</Link> · <CookieSettingsLink /></p>
+            <p className="foot-links"><Link href="/">Home</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/data-processing">Data processing</Link> · <Link href="/charity-payments">Charity payments</Link> · <Link href="/cookies">Cookies</Link> · <CookieSettingsLink /></p>
           </div>
         </footer>
         <CookieConsent />

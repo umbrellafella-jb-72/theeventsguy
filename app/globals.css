@@ -1022,3 +1022,7 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .nf-report { margin: 0; }
 @media (max-width: 860px) { .nf-links { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px) { .nf-search-row { flex-direction: column; } .nf-links { grid-template-columns: 1fr; } }
+
+/* "Home" shows in the menu on phones only; on wider screens the logo is the way home. */
+.nav .nav-home { display: none; }
+@media (max-width: 600px) { .nav .nav-home { display: inline-flex; } }
