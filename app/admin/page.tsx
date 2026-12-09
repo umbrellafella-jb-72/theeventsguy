@@ -7,7 +7,7 @@ import { can, roleLabel, type Role } from '@/lib/permissions';
 import { allUsers, isMember } from '@/lib/users';
 import { allEnquiries, allOpps, allReports, allSpeakers, allSponsors, type Status } from '@/lib/portal';
 import { events } from '@/lib/data';
-import { addSpeakerFromLinkedIn, closeReport, manageUser, moderate, saveLead, toggleSheetSpeaker } from '../portal/actions';
+import { addSpeakerFromLinkedIn, closeReport, deleteSpeakers, manageUser, moderate, saveLead, toggleSheetSpeaker } from '../portal/actions';
 import { hiddenSheetSpeakers } from '@/lib/portal';
 import { SpeakerAvatar } from '@/components/SpeakerAvatar';
 import { speakers as sheetSpeakers } from '@/lib/data';
@@ -36,7 +36,7 @@ function Actions({ it, tab }: { it: Item; tab: string }) {
   );
 }
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ saved?: string; test?: string; key?: string; reset?: string; li?: string; tab?: string; q?: string; done?: string; status?: string; form?: string; lead?: string; metric?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ saved?: string; test?: string; key?: string; reset?: string; li?: string; tab?: string; q?: string; done?: string; status?: string; form?: string; lead?: string; metric?: string; deleted?: string }> }) {
   const sp = await searchParams;
   const { me } = await pageUser('/admin');
   if (!can(me, 'reporting.view')) redirect('/account');
@@ -87,6 +87,29 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             </form>
             <p className="hint">Only show a speaker’s photo once they’ve agreed to it. There’s a box for that on their profile.</p>
           </section>
+          {sp.deleted === 'confirm' && <p className="note banner" role="status">Nothing was deleted. Tick “I understand this can’t be undone” first.</p>}
+          {sp.deleted && sp.deleted !== 'confirm' && <p className="note banner" role="status">Deleted {sp.deleted} speaker profile{sp.deleted === '1' ? '' : 's'}.</p>}
+          {(() => {
+            const london = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+            const today = london(new Date().toISOString());
+            const added = speakers.filter(p => london(p.createdAt) === today);
+            if (!added.length) return null;
+            return (
+              <section className="acc-card" id="added-today" aria-labelledby="added-today-h">
+                <h2 id="added-today-h">Added today ({added.length})</h2>
+                <p className="muted">Untick any you want to keep. Deleting removes the profile and its photo for good; for speakers added from LinkedIn it also removes their placeholder account. Speakers who signed up themselves keep their account.</p>
+                <form action={deleteSpeakers} className="pform">
+                  <fieldset><legend className="sr-only">Speakers to delete</legend>
+                    {added.map(p => (
+                      <label key={p.userId} className="check"><input type="checkbox" name="id" value={p.userId} defaultChecked /> {p.name} <span className="muted">· {[p.headline, p.company].filter(Boolean).join(', ') || 'no headline'} · {p.managed ? 'added from LinkedIn' : 'their own profile'} · {new Date(p.createdAt).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })}</span></label>
+                    ))}
+                  </fieldset>
+                  <label className="check"><input type="checkbox" name="confirm" value="yes" required /> I understand this can’t be undone</label>
+                  <button className="btn btn-primary" type="submit">Delete selected speakers</button>
+                </form>
+              </section>
+            );
+          })()}
           <h2 className="admin-sub">Speaker profiles ({speakers.length})</h2>
           <div className="plist">{[...speakers].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(p => (
             <div key={p.userId} className="prow sp-admin-row">

@@ -16,7 +16,7 @@ import { headers } from 'next/headers';
 import { fetchLinkedIn, normaliseLinkedIn, type LinkedInPreview } from '@/lib/linkedin';
 import { deletePhoto, hasPhoto, isStoredPhoto, photoPath, restylePhoto, storePhoto, storePhotoFromUrl, type PhotoStyle } from '@/lib/photos';
 import { MANAGED_SPEAKER_DOMAIN, speakerByLinkedIn } from '@/lib/portal';
-import { ensureUser } from '@/lib/users';
+import { deletePlaceholderUser, ensureUser } from '@/lib/users';
 import { enquiriesTo, teamAlert } from '@/lib/alerts';
 
 /** Tell the team something is waiting for approval (at most once an hour per item, so a run of
@@ -116,6 +116,22 @@ export async function saveSpeakerProfile(f: FormData) {
 
 /** Admin: add a speaker from a LinkedIn link. Makes a sign-in-less speaker account, fills what
  *  LinkedIn shares, then opens the profile for the admin to check and publish. */
+/** Admin: permanently delete the ticked speaker profiles (and placeholder accounts for admin-added ones). */
+export async function deleteSpeakers(f: FormData) {
+  await admin('content.moderate');
+  if (f.get('confirm') !== 'yes') redirect('/admin?tab=speakers&deleted=confirm#added-today');
+  const ids = [...new Set(f.getAll('id').map(String).filter(Boolean))].slice(0, 200);
+  let n = 0;
+  for (const id of ids) {
+    if (!(await getSpeaker(id))) continue;
+    await removeContent('speaker', id);
+    const owner = await getUser(id);
+    if (owner) await deletePlaceholderUser(owner);
+    n++;
+  }
+  redirect(`/admin?tab=speakers&deleted=${n}`);
+}
+
 export async function addSpeakerFromLinkedIn(f: FormData) {
   const a = await admin('content.moderate');
   const li = normaliseLinkedIn(str(f, 'linkedin', 300));

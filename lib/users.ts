@@ -49,6 +49,11 @@ export async function saveUser(u: User): Promise<User> {
   await addTo('users', u.id);
   return next;
 }
+/** Remove a placeholder account made for an admin-added speaker (never a real person's sign-in). */
+export async function deletePlaceholderUser(u: User): Promise<void> {
+  if (!u.email.endsWith('@speakers.theeventsguy.invalid')) return;
+  await redis('DEL', KEY(u.id)); await redis('DEL', EMAIL(u.email)); await redis('SREM', 'users', u.id);
+}
 export async function allUsers(): Promise<User[]> { return allIn<User>('users', KEY); }
 
 /** Find or create the account for an email (sign-in and checkout both use this). */
