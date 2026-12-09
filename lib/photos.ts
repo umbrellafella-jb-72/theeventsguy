@@ -75,7 +75,7 @@ export async function deletePhoto(id: string) { await redis('DEL', KEY(id), ORIG
 export async function storePhotoFromUrl(id: string, url: string, style: PhotoStyle = 'guy'): Promise<boolean> {
   if (!/^https:\/\/media\.licdn\.com\//i.test(url)) return false;
   try {
-    const res = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000), headers: { Accept: 'image/jpeg,image/png,image/webp' } });
     if (!res.ok || !/^image\//i.test(res.headers.get('content-type') || '')) return false;
     const len = Number(res.headers.get('content-length') || 0);
     if (len > 5_000_000) return false;

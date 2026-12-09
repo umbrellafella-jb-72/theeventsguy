@@ -1,3 +1,4 @@
+import { isLinkedInNoise } from './linkedin';
 // Portal content: speaker and sponsor profiles, sponsorship opportunities, enquiries and reports.
 // Profiles and opportunities start "pending" and go public when an admin approves them.
 import { addTo, allIn, del, getJSON, members, newId, removeFrom, setJSON } from './store';
@@ -49,12 +50,20 @@ export const cleanUrl = (u: string) => { const s = u.trim(); if (!s || /\s/.test
 export const isLinkedIn = (u: string | null) => !!u && /^https:\/\/(www\.|[a-z]{2}\.)?linkedin\.com\/(in|company)\/[A-Za-z0-9_%.-]+\/?$/.test(u);
 
 // ---------- Speaker profiles ----------
-export const getSpeaker = (id: string) => getJSON<SpeakerProfile>(K.speaker(id));
+// Profiles filled from LinkedIn before 9 Dec 2026 could hold text from LinkedIn's sign-up page;
+// it's dropped on read, so it never shows and disappears for good at the next save.
+const scrubSpeaker = (p: SpeakerProfile | null): SpeakerProfile | null => p && ({
+  ...p,
+  headline: isLinkedInNoise(p.headline) ? null : p.headline,
+  company: isLinkedInNoise(p.company) ? null : p.company,
+  bio: isLinkedInNoise(p.bio) ? '' : p.bio,
+});
+export const getSpeaker = async (id: string) => scrubSpeaker(await getJSON<SpeakerProfile>(K.speaker(id)));
 export async function saveSpeaker(p: SpeakerProfile, resubmit: boolean) {
   const next = { ...p, status: resubmit && p.status !== 'hidden' ? 'pending' as Status : p.status, updatedAt: now() };
   await setJSON(K.speaker(p.userId), next); await addTo('speakers', p.userId); return next;
 }
-export const allSpeakers = () => allIn<SpeakerProfile>('speakers', K.speaker);
+export const allSpeakers = async () => (await allIn<SpeakerProfile>('speakers', K.speaker)).map(p => scrubSpeaker(p)!);
 
 // ---------- Sponsor profiles ----------
 export const getSponsor = (id: string) => getJSON<SponsorProfile>(K.sponsor(id));

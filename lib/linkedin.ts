@@ -33,51 +33,81 @@ function meta(html: string, key: string): string | undefined {
   return v ? decode(v) : undefined;
 }
 
-const isPhoto = (u: string | undefined) => !!u && /^https:\/\/media\.licdn\.com\/dms\/image\//i.test(u) && !/ghost|default/i.test(u);
-const BOILER = /view .{0,80}profile on linkedin|join linkedin|sign in|linkedin is the world/i;
+const isPhoto = (u: string | undefined) => !!u && /^https:\/\/media\.licdn\.com\/dms\/image\//i.test(u) && !/ghost|default|company-logo/i.test(u);
+// Text from LinkedIn's own pages (sign-up wall, marketing blurbs), never a person's details.
+const BOILER = /view .{0,80}profile on linkedin|join linkedin|sign in|sign up|linkedin is the world|professional community of|million\+? members|manage your professional identity|build and engage with your professional network|access knowledge, insights/i;
+/** True for text that came from LinkedIn's own pages rather than the person. */
+export const isLinkedInNoise = (t: string | null | undefined) => !!t && (BOILER.test(t) || /^(sign up|sign in|log in|join now)\s*\|?\s*(linkedin)?$/i.test(t.trim()));
+const WALL_TITLE = /^(linkedin|sign in|sign up|log in|join|security verification|authwall)\b|^\s*\|?\s*linkedin\s*$/i;
+
+/** A sign-in / sign-up wall or other non-profile page. */
+export function isWall(html: string): boolean {
+  const ogUrl = meta(html, 'og:url') ?? '';
+  const title = meta(html, 'og:title') ?? decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  return /authwall|\/login|\/signup|checkpoint/i.test(ogUrl) || WALL_TITLE.test(title.replace(/\s*\|\s*LinkedIn\s*$/i, '').trim() || 'linkedin')
+    || /<form[^>]+(join-form|login-form)/i.test(html) && !/"@type"\s*:\s*"Person"/.test(html);
+}
+
+const clean = (s: string | undefined, max: number) => {
+  if (!s) return undefined;
+  const t = decode(s).replace(/\s*(…|\.\.\.)\s*(see more)?$/i, '').replace(/\s*View .{0,80}profile on LinkedIn.*$/i, '').trim();
+  if (!t || BOILER.test(t)) return undefined;
+  return t.slice(0, max);
+};
 
 /** Pull what we can out of a profile page's HTML. Exported for tests. */
 export function parseLinkedInHtml(html: string): LinkedInPreview {
+  if (isWall(html)) return { ok: false, reason: 'LinkedIn showed its sign-in page instead of the profile, so nothing was filled in' };
   const out: LinkedInPreview = { ok: false };
-  // schema.org Person, when LinkedIn includes it.
+  // 1. schema.org Person, when LinkedIn includes it (the most reliable source).
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       const j = JSON.parse(m[1]);
       const nodes: Record<string, unknown>[] = Array.isArray(j) ? j : Array.isArray(j?.['@graph']) ? j['@graph'] : [j];
       const p = nodes.find(n => n && n['@type'] === 'Person') as Record<string, any> | undefined;
       if (!p) continue;
-      if (typeof p.name === 'string') out.name = decode(p.name);
-      const job = Array.isArray(p.jobTitle) ? p.jobTitle[0] : p.jobTitle;
-      if (typeof job === 'string') out.headline = decode(job);
-      const works = Array.isArray(p.worksFor) ? p.worksFor[0] : p.worksFor;
-      if (works?.name) out.company = decode(String(works.name));
-      const loc = p.address?.addressLocality;
-      if (typeof loc === 'string') out.location = decode(loc);
-      if (typeof p.description === 'string' && !BOILER.test(p.description)) out.about = decode(p.description).slice(0, 1200);
-      const img = typeof p.image === 'string' ? p.image : p.image?.contentUrl;
-      if (isPhoto(img)) out.photo = img;
+      out.name ??= clean(typeof p.name === 'string' ? p.name : undefined, 80);
+      const job = Array.isArray(p.jobTitle) ? p.jobTitle.find((x: unknown) => typeof x === 'string' && x.trim()) : p.jobTitle;
+      out.headline ??= clean(typeof job === 'string' ? job : undefined, 120);
+      // Current employer = a worksFor entry with no end date (LinkedIn lists past jobs too).
+      const works: any[] = Array.isArray(p.worksFor) ? p.worksFor : p.worksFor ? [p.worksFor] : [];
+      const current = works.find(w => w?.name && !w?.member?.endDate) ?? null;
+      out.company ??= clean(current?.name ? String(current.name) : undefined, 120);
+      const loc = p.address?.addressLocality ?? (typeof p.address === 'string' ? p.address : undefined);
+      out.location ??= clean(typeof loc === 'string' ? loc : undefined, 80);
+      out.about ??= clean(typeof p.description === 'string' ? p.description : undefined, 1200);
+      const img = typeof p.image === 'string' ? p.image : p.image?.contentUrl ?? p.image?.url;
+      if (!out.photo && isPhoto(img)) out.photo = img;
     } catch { /* not JSON we understand */ }
   }
-  // Open Graph / Twitter preview tags: "Name - Headline - Company | LinkedIn".
+  // 2. Preview tags. LinkedIn's public title is "Name - Company | LinkedIn" (older pages:
+  //    "Name - Headline - Company | LinkedIn"); the description is
+  //    "<headline or summary> · Experience: X · Education: Y · Location: Z · 500+ connections …".
   const title = meta(html, 'og:title') ?? meta(html, 'twitter:title') ?? decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
-  if (title && !/^(linkedin|sign in|sign up|log in|join|security verification)\b/i.test(title)) {
-    const parts = title.replace(/\s*\|\s*LinkedIn\s*$/i, '').split(/\s+[-–—]\s+/).map(s => s.trim()).filter(Boolean);
-    if (parts[0] && !out.name) out.name = parts[0];
-    if (parts.length >= 3) { out.headline ??= parts[1]; out.company ??= parts.slice(2).join(' – '); }
-    else if (parts.length === 2) { out.headline ??= parts[1]; }
+  if (title) {
+    const parts = title.replace(/\s*\|\s*LinkedIn\s*$/i, '').split(/\s+[-–—]\s+/).map(x => x.trim()).filter(Boolean);
+    out.name ??= clean(parts[0], 80);
+    if (parts.length >= 3) { out.headline ??= clean(parts[1], 120); out.company ??= clean(parts.slice(2).join(' – '), 120); }
+    else if (parts.length === 2) out.company ??= clean(parts[1], 120);
   }
   const desc = meta(html, 'og:description') ?? meta(html, 'description');
   if (desc) {
-    const exp = desc.match(/Experience:\s*([^·|]+)/i)?.[1]?.trim();
-    if (exp && !out.company) out.company = exp;
-    const loc = desc.match(/Location:\s*([^·|]+)/i)?.[1]?.trim();
-    if (loc && !out.location) out.location = loc;
-    if (!out.about && !/Experience:|Education:|connections on LinkedIn/i.test(desc) && !BOILER.test(desc)) out.about = desc.slice(0, 1200);
+    const segs = decode(desc).split(/\s+·\s+/);
+    const field = (label: string) => segs.find(x => x.startsWith(label + ':'))?.slice(label.length + 1).trim();
+    out.company ??= clean(field('Experience'), 120);
+    out.location ??= clean(field('Location')?.replace(/\.?\s*\d+\+?\s*connections.*$/i, ''), 80);
+    const lead = segs[0] && !/^(Experience|Education|Location):/.test(segs[0]) && !/connections on LinkedIn/i.test(segs[0]) ? clean(segs[0], 1200) : undefined;
+    if (lead) {
+      if (lead.length <= 120 && !out.headline) out.headline = lead;
+      else if (lead.length > 120 && !out.about) out.about = lead;
+    }
   }
   const img = meta(html, 'og:image') ?? meta(html, 'twitter:image');
   if (!out.photo && isPhoto(img)) out.photo = img;
+  // A headline that just repeats the company adds nothing.
+  if (out.headline && out.company && out.headline.toLowerCase() === out.company.toLowerCase()) delete out.headline;
   out.ok = Boolean(out.name);
-  if (!out.ok) out.reason = 'LinkedIn didn’t share the profile';
+  if (!out.ok) return { ok: false, reason: 'LinkedIn didn’t share the profile' };
   return out;
 }
 

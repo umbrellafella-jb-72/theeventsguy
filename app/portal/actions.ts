@@ -71,6 +71,7 @@ export async function saveSpeakerProfile(f: FormData) {
     if (await tooMany(`li:${u.id}`, 20, 3600)) redirect(back('li=busy'));
     filled = await fetchLinkedIn(li);
   }
+  const fill = filled?.ok ? filled : null; // never copy anything from a failed lookup
   const pick = (k: string, max: number, from?: string) => str(f, k, max) || (from ? from.slice(0, max) : '');
 
   // Photo: a new upload, or the one LinkedIn shared; shown only with the speaker's agreement.
@@ -83,7 +84,7 @@ export async function saveSpeakerProfile(f: FormData) {
     if (!(await storePhoto(t.id, Buffer.from(await (file as File).arrayBuffer()), style))) redirect(back('photo=bad'));
     photoStored = true; fresh = true;
   }
-  if (filled?.photo && await storePhotoFromUrl(t.id, filled.photo, style)) { photoStored = true; fresh = true; }
+  if (fill?.photo && await storePhotoFromUrl(t.id, fill.photo, style)) { photoStored = true; fresh = true; }
   if (photoStored && !fresh && style !== (prev?.photoStyle ?? 'photo')) await restylePhoto(t.id, style);
   if (f.get('removePhoto') === 'on') { await deletePhoto(t.id); photoStored = false; }
   const consent = f.get('photoConsent') === 'on';
@@ -92,9 +93,9 @@ export async function saveSpeakerProfile(f: FormData) {
   const image = consent && photoStored ? photoPath(t.id) : cartoon && !isStoredPhoto(cartoon, t.id) ? cartoon : null;
 
   const p: SpeakerProfile = {
-    userId: t.id, name: pick('name', 80, filled?.name) || t.name || t.email.split('@')[0],
-    headline: pick('headline', 120, filled?.headline) || null, company: pick('company', 120, filled?.company) || null,
-    bio: pick('bio', 1200, filled?.about), linkedin: li && isLinkedIn(li) ? li : null, website: cleanUrl(str(f, 'website', 300)),
+    userId: t.id, name: pick('name', 80, fill?.name) || t.name || t.email.split('@')[0],
+    headline: pick('headline', 120, fill?.headline) || null, company: pick('company', 120, fill?.company) || null,
+    bio: pick('bio', 1200, fill?.about), linkedin: li && isLinkedIn(li) ? li : null, website: cleanUrl(str(f, 'website', 300)),
     topics: list(str(f, 'topics', 400)).slice(0, 12), events: [...new Set(f.getAll('events').map(v => eventIdFrom(String(v))).filter((x): x is string => !!x))].slice(0, 20),
     openTo: f.getAll('openTo').map(String).slice(0, 6),
     image, photoConsent: consent && photoStored, photoStyle: style, managed: prev?.managed ?? t.email.endsWith('@' + MANAGED_SPEAKER_DOMAIN),
@@ -107,7 +108,7 @@ export async function saveSpeakerProfile(f: FormData) {
     `Email: ${t.email}`, saved.linkedin && `LinkedIn: ${saved.linkedin}`, saved.topics.length > 0 && `Topics: ${saved.topics.join(', ')}`,
     `Edit the profile (Fill from LinkedIn, photo): ${siteUrl()}/portal/speaker?as=${t.id}`]);
   if (filled) {
-    const got = (['name', 'headline', 'company', 'about', 'photo'] as const).filter(k => filled![k]);
+    const got = (['name', 'headline', 'company', 'about'] as const).filter(k => filled![k] as string[] | string | undefined).concat(filled.ok && filled.photo && fresh ? ['photo' as never] : []);
     redirect(back(filled.ok ? `li=ok&got=${got.join(',')}` : `li=none&why=${encodeURIComponent(filled.reason ?? '')}`));
   }
   redirect(back('saved=1'));
@@ -126,11 +127,11 @@ export async function addSpeakerFromLinkedIn(f: FormData) {
   const t = await ensureUser(`${handle}@${MANAGED_SPEAKER_DOMAIN}`, { name: null });
   if (!t.roles.includes('speaker')) await saveUser({ ...t, roles: [...t.roles, 'speaker'] });
   const got = await fetchLinkedIn(li);
-  const photo = got.photo ? await storePhotoFromUrl(t.id, got.photo, 'guy') : false;
+  const photo = got.ok && got.photo ? await storePhotoFromUrl(t.id, got.photo, 'guy') : false;
   const now = new Date().toISOString();
   await saveSpeaker({
-    userId: t.id, name: got.name || handle.replace(/-(?=[a-z0-9]*\d)[a-z0-9]{2,}$/, '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' '),
-    headline: got.headline ?? null, company: got.company ?? null, bio: got.about ?? '', linkedin: li, website: null,
+    userId: t.id, name: (got.ok && got.name) || handle.replace(/-(?=[a-z0-9]*\d)[a-z0-9]{2,}$/, '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' '),
+    headline: got.ok ? got.headline ?? null : null, company: got.ok ? got.company ?? null : null, bio: got.ok ? got.about ?? '' : '', linkedin: li, website: null,
     topics: [], events: [], openTo: [], image: null, photoConsent: false, photoStyle: 'guy', managed: true,
     status: 'pending', createdAt: now, updatedAt: now,
   }, false);
