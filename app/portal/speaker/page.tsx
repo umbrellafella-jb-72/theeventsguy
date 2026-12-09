@@ -1,3 +1,5 @@
+import { TopicPicker } from '@/components/forms/TopicPicker';
+import { taxonomy } from '@/lib/data';
 import Link from 'next/link';
 import { pageUser } from '@/lib/guard';
 import { can } from '@/lib/permissions';
@@ -57,7 +59,7 @@ export default async function SpeakerEditor({ searchParams }: { searchParams: Pr
         <p className="li-fill"><button className="btn btn-secondary btn-sm" type="submit" name="fill" value="1">Fill from LinkedIn</button> <span className="hint">Saves this form, then fills any blank fields and the photo from the public LinkedIn profile, when LinkedIn shares it.</span></p>
         <label>Short bio<textarea name="bio" rows={5} maxLength={1200} required defaultValue={p?.bio ?? ''} /></label>
         <div className="field-row">
-          <label>Topic specialities<input name="topics" placeholder="Retention; marketplaces; AI search" defaultValue={(p?.topics ?? []).join('; ')} /><span className="hint">Up to 8, separated by semicolons. These are the filters people use to find you.</span></label>
+          <TopicPicker name="topics" label="Topic specialities" options={taxonomy.topics} initial={p?.topics ?? []} max={8} hint="Pick up to 8 from the list, or add your own. These are the filters people use to find you." />
           <label>Website<input name="website" type="url" defaultValue={p?.website ?? ''} /></label>
         </div>
         <fieldset className="photo-field"><legend>Photo</legend>

@@ -2,6 +2,8 @@
 // profile". Wording: Admin → Emails & forms. Bot protection: reCAPTCHA v3 (ProtectedForm), a hidden
 // honeypot field and rate limits.
 import { ProtectedForm } from './ProtectedForm';
+import { TopicPicker } from './TopicPicker';
+import { taxonomy } from '@/lib/data';
 import { MarketingOptIn } from '../MarketingOptIn';
 import { formCopy } from '@/lib/forms';
 import { recaptchaSiteKey } from '@/lib/recaptcha';
@@ -42,7 +44,7 @@ export async function SpeakerApplyForm({ applied, error }: { applied?: boolean; 
         <label htmlFor="sa-company">Company<input id="sa-company" name="company" maxLength={120} autoComplete="organization" /></label>
       </div>
       <label htmlFor="sa-li">LinkedIn profile<Req /><input id="sa-li" name="linkedin" type="text" inputMode="url" required placeholder="linkedin.com/in/your-name" aria-describedby={err} /><span className="hint">We use your public profile to fill in your listing and photo. Your photo only goes live with your OK.</span></label>
-      <label htmlFor="sa-topics">What you speak about<Req /><input id="sa-topics" name="topics" required maxLength={400} placeholder="Retention; marketplaces; AI in customer service" aria-describedby={err} /><span className="hint">Separate topics with commas or semicolons.</span></label>
+      <TopicPicker name="topics" label={<>What you speak about<Req /></>} options={taxonomy.topics} required max={8} hint="Pick up to 8 from the list, or add your own." />
       <label htmlFor="sa-events">Events you’re speaking at (optional)<input id="sa-events" name="events" maxLength={600} placeholder="Retail Expo 2027, Shoptalk Europe…" /></label>
       <label htmlFor="sa-bio">Short bio (optional)<textarea id="sa-bio" name="bio" rows={4} maxLength={1200} /></label>
       <fieldset className="check-grid-wrap"><legend>Open to (optional)</legend><div className="check-grid">{OPEN_TO.map(o => <label key={o} className="check"><input type="checkbox" name="openTo" value={o} /> {o}</label>)}</div></fieldset>
