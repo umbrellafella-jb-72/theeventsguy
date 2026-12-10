@@ -9,7 +9,6 @@ import { sessionUser } from '@/lib/users';
 import { AHEAD_MONTHS, YEARLY_MONTHS, eventById, fullFor, listsOn, openToAll, visibleTo, monthLabel, opensOn, releaseLabel, speakers as allSpeakers, teaser } from '@/lib/data';
 import { eventDates } from '@/lib/calendar';
 import { EventActions } from '@/components/EventActions';
-import { PrintButton } from '@/components/PrintButton';
 import { PortScene } from '@/components/Art';
 import { dayIn } from '@/components/EventCard';
 
@@ -136,7 +135,6 @@ export default async function EventPage({ params, searchParams }: Props) {
               <div className="ev-actions">
                 {(e.bookingUrl || e.website) && <a className="btn btn-primary" href={e.bookingUrl || e.website!} target="_blank" rel="noopener noreferrer">{e.bookingUrl ? 'Book tickets' : 'Tickets & registration'}<span className="sr-only"> (opens in a new tab)</span></a>}
                 <EventActions e={e} paid={access.paid} full />
-                <PrintButton />
               </div>
               <p className="print-brand">Brought to you by The Events Guy · theeventsguy.co.uk · Printed for a member — please don’t redistribute.</p>
             </>
