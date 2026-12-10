@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
+import type { WebStats } from '@/lib/web-analytics';
 import type { User } from '@/lib/users';
 import { isMember } from '@/lib/users';
 import type { Enquiry, Opportunity, Report, SpeakerProfile, SponsorProfile } from '@/lib/portal';
@@ -8,14 +10,18 @@ import { generatedAt, type EventItem } from '@/lib/data';
 
 type Row = { title: string; meta: string; href?: string };
 type Metric = {
-  slug: string; label: string; value: number; about: string;
+  slug: string; label: string; value: number | null; about: string;
   rows: Row[]; dates?: string[]; breakdown?: [string, number][];
   link?: { href: string; label: string };
+  series?: { label: string; n: number }[];              // ready-made bars (e.g. daily visits)
+  tables?: { title: string; head: [string, string, string]; rows: [string, number, number][] }[];
+  notice?: ReactNode; rowsTitle?: string; cta?: string;
 };
 export type ReportingData = {
   users: User[]; speakers: SpeakerProfile[]; sponsors: SponsorProfile[]; opps: Opportunity[];
   enquiries: Enquiry[]; leads: Lead[]; reports: Report[]; events: EventItem[]; pendingCount: number;
   pending: { title: string; sub: string; updatedAt: string }[];
+  web?: WebStats;
 };
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -45,6 +51,7 @@ export function metrics(d: ReportingData): Metric[] {
   const nameOf = new Map(events.map(e => [e.id, e]));
 
   return [
+    ...webMetrics(d.web),
     { slug: 'accounts', label: 'Accounts', value: users.length, about: 'Every account on the site, free and paid, including suspended ones.',
       rows: byNewest(users).map(u => userRow(u, isMember(u) ? ` · ${planName(u)} member` : u.status === 'suspended' ? ' · suspended' : '')),
       dates: users.map(u => u.createdAt), breakdown: [['Members', members.length], ['Free', users.length - members.length], ['Suspended', users.filter(u => u.status === 'suspended').length], ['Signed in during the last 30 days', users.filter(u => (u.lastLogin ?? '') > since).length]],
@@ -99,6 +106,39 @@ export function metrics(d: ReportingData): Metric[] {
   ];
 }
 
+function webMetrics(web: WebStats | undefined): Metric[] {
+  if (!web) return [];
+  const short = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+  const setup = (
+    <div className="note banner">
+      {web.ok ? null : web.reason === 'error'
+        ? <p>Couldn’t read Vercel Web Analytics just now: {web.message}. The other reports are unaffected.</p>
+        : <>
+            <p><b>Not connected yet.</b> To show visits here, add three settings in Vercel → Project → Settings → Environment Variables, then redeploy:</p>
+            <ol>
+              <li><code>VERCEL_ANALYTICS_TOKEN</code>: create one in Vercel → Account Settings → Tokens. Scope it to your team only and give it an expiry date. It’s only used to read visit numbers and is never shown here.</li>
+              <li><code>VERCEL_ANALYTICS_PROJECT_ID</code>: the project ID (starts <code>prj_</code>), from Project → Settings → General.</li>
+              <li><code>VERCEL_ANALYTICS_TEAM_ID</code>: the team ID (starts <code>team_</code>) or team URL slug, from Team → Settings → General.</li>
+            </ol>
+          </>}
+    </div>
+  );
+  if (!web.ok) { const cta = web.reason === 'error' ? 'Check →' : 'Set up →'; return [
+    { slug: 'visitors', label: 'Visitors (30 days)', value: null, about: 'Visitors to the public site, from Vercel Web Analytics.', rows: [], notice: setup, cta },
+    { slug: 'pageviews', label: 'Page views (30 days)', value: null, about: 'Pages viewed on the public site, from Vercel Web Analytics.', rows: [], notice: setup, cta },
+  ]; }
+  const tbl = (title: string, head: string, r: { key: string; pageviews: number; visitors: number }[]) => ({ title, head: [head, 'Views', 'Visitors'] as [string, string, string], rows: r.map(x => [x.key, x.pageviews, x.visitors] as [string, number, number]) });
+  const pageRows = web.pages.map(p => ({ title: p.key, meta: `${p.pageviews} views · ${p.visitors} visitors`, href: p.key.startsWith('/') ? p.key : undefined }));
+  const tables = [tbl('Where visitors came from', 'Site', web.referrers.map(r => ({ ...r, key: r.key === '(none)' || !r.key ? 'Direct or unknown' : r.key }))), tbl('Countries', 'Country', web.countries), tbl('Devices', 'Device', web.devices)];
+  const about = `From Vercel Web Analytics, ${short(web.since)} to ${short(web.until)}. Cookieless: account, sign-in and Admin pages aren’t counted, and anything after “?” in an address is dropped. Numbers refresh every 10 minutes.`;
+  return [
+    { slug: 'visitors', label: 'Visitors (30 days)', value: web.visitors, about: about + (web.visitorsExact ? '' : ' The visitor total adds up each day’s visitors, so someone who came on two days counts twice.'),
+      rows: pageRows, rowsTitle: 'Top pages', series: web.daily.map(d => ({ label: short(d.day), n: d.visitors })), tables, link: { href: 'https://vercel.com/dashboard', label: 'Open in Vercel' } },
+    { slug: 'pageviews', label: 'Page views (30 days)', value: web.pageviews, about,
+      rows: pageRows, rowsTitle: 'Top pages', series: web.daily.map(d => ({ label: short(d.day), n: d.pageviews })), tables, link: { href: 'https://vercel.com/dashboard', label: 'Open in Vercel' } },
+  ];
+}
+
 /** Weekly counts for the last 12 weeks, oldest first. */
 function weeks(dates: string[]) {
   const end = Date.now(); const out: { from: string; n: number }[] = [];
@@ -112,7 +152,7 @@ function weeks(dates: string[]) {
 export function ReportingGrid({ d }: { d: ReportingData }) {
   return (
     <div className="stats-grid">{metrics(d).map(m => (
-      <Link key={m.slug} className="stat-card" href={`/admin?tab=reporting&metric=${m.slug}`}><b>{m.value}</b><span>{m.label}</span><i aria-hidden="true">View report →</i></Link>
+      <Link key={m.slug} className="stat-card" href={`/admin?tab=reporting&metric=${m.slug}`}><b>{m.value ?? '—'}</b><span>{m.label}</span><i aria-hidden="true">{m.cta ?? 'View report →'}</i></Link>
     ))}</div>
   );
 }
@@ -128,9 +168,31 @@ export function ReportPage({ d, slug }: { d: ReportingData; slug: string }) {
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/admin?tab=reporting">Reporting</Link> / <span aria-current="page">{m.label}</span></nav>
       <header className="report-head">
         <div><h2>{m.label}</h2><p className="muted">{m.about}</p></div>
-        <div className="report-num"><b>{m.value}</b>{m.link && <Link className="btn btn-secondary btn-sm" href={m.link.href}>{m.link.label}</Link>}</div>
+        <div className="report-num"><b>{m.value ?? '—'}</b>{m.link && <Link className="btn btn-secondary btn-sm" href={m.link.href}>{m.link.label}</Link>}</div>
       </header>
 
+      {m.notice}
+      {m.series && m.series.length > 0 && (() => {
+        const top = Math.max(1, ...m.series.map(x => x.n)); const every = Math.ceil(m.series.length / 8);
+        return (
+          <section className="acc-card">
+            <h3>Day by day</h3>
+            <div className="report-bars report-bars-daily" style={{ gridTemplateColumns: `repeat(${m.series.length}, 1fr)` }} role="img" aria-label={`Daily ${m.label.toLowerCase()}, oldest first: ${m.series.map(x => `${x.label}: ${x.n}`).join('; ')}`}>
+              {m.series.map((x, k) => <div key={k} title={`${x.label}: ${x.n}`}><span style={{ height: `${(x.n / top) * 100}%` }} /><small>{k % every === 0 ? x.label : ''}</small></div>)}
+            </div>
+            <p className="muted small">Busiest day: {[...m.series].sort((a, b) => b.n - a.n)[0].label} ({top}).</p>
+          </section>
+        );
+      })()}
+      {m.tables?.map(t => (
+        <section className="acc-card" key={t.title}>
+          <h3>{t.title}</h3>
+          {t.rows.length === 0 ? <p className="muted">Nothing yet.</p> : (
+            <table className="report-table report-table-3"><thead><tr><th scope="col">{t.head[0]}</th><th scope="col">{t.head[1]}</th><th scope="col">{t.head[2]}</th></tr></thead>
+              <tbody>{t.rows.map(([k, a, b]) => <tr key={k}><th scope="row">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
+          )}
+        </section>
+      ))}
       {w && (
         <section className="acc-card">
           <h3>Last 12 weeks</h3>
@@ -148,14 +210,14 @@ export function ReportPage({ d, slug }: { d: ReportingData; slug: string }) {
         </section>
       )}
 
-      <section className="acc-card">
-        <h3>{m.rows.length === 0 ? 'Nothing to list' : `The ${Math.min(m.rows.length, SHOW)} behind this number${m.rows.length > SHOW ? ` (first ${SHOW} of ${m.rows.length})` : ''}`}</h3>
+      {(m.value !== null || m.rows.length > 0) && <section className="acc-card">
+        <h3>{m.rowsTitle && m.rows.length ? m.rowsTitle : m.rows.length === 0 ? 'Nothing to list' : `The ${Math.min(m.rows.length, SHOW)} behind this number${m.rows.length > SHOW ? ` (first ${SHOW} of ${m.rows.length})` : ''}`}</h3>
         {m.rows.length === 0 ? <p className="muted">Nothing here yet.</p> : (
           <ol className="report-rows">{m.rows.slice(0, SHOW).map((r, k) => (
             <li key={k}>{r.href ? <Link href={r.href}>{r.title}</Link> : <b>{r.title}</b>}<span className="muted">{r.meta}</span></li>
           ))}</ol>
         )}
-      </section>
+      </section>}
 
       <nav className="report-pager" aria-label="Other reports">
         {prev ? <Link href={`/admin?tab=reporting&metric=${prev.slug}`}>← {prev.label}</Link> : <span />}

@@ -1057,3 +1057,9 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .role-members { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-muted); flex-wrap: wrap; justify-content: flex-end; }
 /* The featured banner clips its edges and the buttons sit at its foot, so its menus open upwards. */
 .fhero .menu-list { top: auto; bottom: calc(100% + 6px); }
+.report-bars-daily { gap: 2px; }
+.report-bars-daily small { font-size: 10px; }
+.report-table-3 { max-width: 640px; }
+.report-table-3 thead th { font-weight: 700; text-align: right; padding: 8px 0; border-bottom: 2px solid var(--line); }
+.report-table-3 thead th:first-child { text-align: left; }
+.report-table-3 td + td { padding-left: 16px; }

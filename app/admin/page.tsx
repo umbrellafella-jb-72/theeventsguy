@@ -1,6 +1,7 @@
 import { EmailsAdmin } from '@/components/admin/EmailsAdmin';
 import { ADMIN_UNLOCK_HOURS, isAdminEmail } from '@/lib/users';
 import { adminLog } from '@/lib/adminlog';
+import { webStats } from '@/lib/web-analytics';
 import { endSessionsFor } from './security-actions';
 import { ReportPage, ReportingGrid } from '@/components/admin/Reporting';
 import Link from 'next/link';
@@ -46,6 +47,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   if (!can(me, 'reporting.view')) redirect('/account');
   const tab = TABS.some(t => t[0] === sp.tab) ? sp.tab! : 'leads';
   const log = tab === 'security' ? await adminLog(100) : [];
+  const web = tab === 'reporting' ? await webStats(30) : undefined;
   const adminCount = (process.env.ADMIN_EMAILS || '').split(',').filter(x => x.trim()).length;
   const [speakers, sponsors, opps, users, reports, enquiries, leads, subscriberIds] = await Promise.all([allSpeakers(), allSponsors(), allOpps(), allUsers(), allReports(), allEnquiries(), allLeads(), members('subscribers')]);
   const hiddenSheet = await hiddenSheetSpeakers();
@@ -241,7 +243,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
       {tab === 'reporting' && (() => {
-        const d = { users, speakers, sponsors, opps, enquiries, leads, reports, events, pendingCount: pending.length, pending: pending.map(p => ({ title: p.title, sub: p.sub, updatedAt: p.updatedAt })) };
+        const d = { web, users, speakers, sponsors, opps, enquiries, leads, reports, events, pendingCount: pending.length, pending: pending.map(p => ({ title: p.title, sub: p.sub, updatedAt: p.updatedAt })) };
         return sp.metric ? <ReportPage d={d} slug={sp.metric} /> : <ReportingGrid d={d} />;
       })()}
     </div>
