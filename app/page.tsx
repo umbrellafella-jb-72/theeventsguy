@@ -10,6 +10,7 @@ import { YEARLY_MONTHS, currentMonthKey, eventsIn, events, featuredFirst, media,
 import { plans } from '@/lib/plans';
 import { YearAhead } from '@/components/YearAhead';
 import { publicEmail } from '@/lib/alerts';
+import { CompareAccounts } from '@/components/CompareAccounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,6 +128,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </div>
           </section>
         )}
+
+        <CompareAccounts showActions={!access.paid} />
       </div>
     </>
   );
