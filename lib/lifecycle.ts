@@ -79,6 +79,7 @@ export const MAILS = {
   cancelling: (base: string, until: number): Mail => ({ key: 'cancelling', url: `${base}/account#membership`, vars: { until: day(until) } }),
   ended: (base: string): Mail => ({ key: 'ended', url: `${base}/#pricing`, vars: {} }),
   refunded: (base: string, amount: string): Mail => ({ key: 'refunded', url: `${base}/account`, vars: { amount } }),
+  refundedPartial: (base: string, amount: string): Mail => ({ key: 'refunded_partial', url: `${base}/account`, vars: { amount } }),
 };
 export { day, money };
 

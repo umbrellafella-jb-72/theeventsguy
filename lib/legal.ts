@@ -5,7 +5,8 @@ export const OPERATOR = {
   address: process.env.NEXT_PUBLIC_LEGAL_ADDRESS || '[Registered address]',
   companyNo: process.env.NEXT_PUBLIC_COMPANY_NUMBER || '',
   ico: process.env.NEXT_PUBLIC_ICO_NUMBER || '[ICO registration number]',
-  email: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || '[privacy contact email]',
+  // privacy@ as agreed on 2 Dec; hello@ until privacy@ exists (set NEXT_PUBLIC_PRIVACY_EMAIL to switch).
+  email: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'hello@theeventsguy.co.uk',
   updated: '11 November 2026',
 };
 

@@ -8,7 +8,7 @@ import { publicEmail } from '@/lib/alerts';
 // The company name, number and address come from lib/legal.ts and stay highlighted until set.
 // Keep this page in step with the plans in lib/plans.ts and the refund handling in the webhook.
 export const metadata = { title: 'Terms and conditions — The Events Guy' };
-const UPDATED = '2 December 2026';
+const UPDATED = '10 December 2026';
 
 export default function Terms() {
   const email = publicEmail();
@@ -25,19 +25,19 @@ export default function Terms() {
         <p>The Events Guy is a paid online guide to industry events: dates, venues, organisers, speakers and related links (“the guide”). These terms cover your membership and your use of the guide. Nothing in them affects your legal rights as a consumer.</p>
 
         <h2>2. Membership plans and prices</h2>
-        <p>Every plan gives full access to the guide for as long as it is active. Prices include VAT where it applies.</p>
+        <p>Each plan opens events in full for a set window: half-yearly members see every event in the 6 months from the day they join; yearly members see a rolling 6 months ahead, moving on each month. Prices include VAT where it applies.</p>
         <div className="tier-wrap" role="region" aria-label="Membership plans" tabIndex={0}>
           <table>
             <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Access</th></tr></thead>
             <tbody>
-              <tr><td>Half-yearly</td><td>£30 every 6 months</td><td>6 months at a time, from the day you join, renewing until you cancel</td></tr>
-              <tr><td>Annual</td><td>£50 a year</td><td>12 months. If you buy before 31 December 2026, access runs to 31 December 2027</td></tr>
+              <tr><td>Half-yearly</td><td>£30 every 6 months</td><td>Every event in the 6 months from the day you join, renewing every 6 months until you cancel</td></tr>
+              <tr><td>Annual</td><td>£50 a year</td><td>12 months from the day you join, with a rolling 6 months of events open in full at any time</td></tr>
               <tr><td>Annual with launch code</td><td>£25 for the first year</td><td>Same as Annual, then the normal Annual price applies</td></tr>
             </tbody>
           </table>
         </div>
         <ul>
-          <li>The launch code is limited to the first 100 people, one use per person, and only works on the Annual plan.</li>
+          <li>The launch code is limited to the first 100 people, one use per person, only works on the Annual plan, and is available until 31 December 2026.</li>
           <li>We may change our prices. A new price never applies to a period you have already paid for, and we will email you at least 14 days before it applies to your next renewal.</li>
         </ul>
 

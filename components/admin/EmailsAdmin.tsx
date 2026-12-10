@@ -13,7 +13,7 @@ import { cleanHtml, isRich, plainToHtml } from '@/lib/richtext';
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
 const TAGS: Record<string, string> = {
   welcome: 'Membership confirmation', paymentFailed: 'Payment failed', renewing: 'Renewal reminder', cancelling: 'Cancellation',
-  ended: 'Membership ended', refunded: 'Refund', ack_services: 'Services auto-reply', ack_sponsors: 'Sponsors auto-reply', ack_awards: 'Awards auto-reply',
+  ended: 'Membership ended', refunded: 'Full refund', refunded_partial: 'Partial refund', ack_services: 'Services auto-reply', ack_sponsors: 'Sponsors auto-reply', ack_awards: 'Awards auto-reply',
   message: 'Portal message', reminder: 'Event reminder', digest: 'New events', 'team-alert': 'Team alert', 'alert-services': 'Team alert: Services',
   'alert-sponsors': 'Team alert: Sponsors', 'alert-awards': 'Team alert: Awards', 'alert-speakerApply': 'Team alert: Speaker application', 'alert-sponsorProfile': 'Team alert: Sponsor profile', ack_speakerApply: 'Speaker application auto-reply', ack_sponsorProfile: 'Sponsor profile auto-reply', slack: 'Slack post', login: 'Sign-in code',
 };

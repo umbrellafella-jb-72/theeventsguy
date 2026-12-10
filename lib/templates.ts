@@ -7,7 +7,7 @@ import { noticeEmail, eventsEmail } from './email';
 import { cleanHtml, emailStyles, htmlToText, isRich } from './richtext';
 
 export type TemplateKey =
-  | 'login' | 'welcome' | 'paymentFailed' | 'renewing' | 'cancelling' | 'ended' | 'refunded'
+  | 'login' | 'welcome' | 'paymentFailed' | 'renewing' | 'cancelling' | 'ended' | 'refunded' | 'refunded_partial'
   | 'ack_services' | 'ack_sponsors' | 'ack_awards' | 'ack_speakerApply' | 'ack_sponsorProfile' | 'message' | 'reminder' | 'digest';
 
 export type Template = {
@@ -59,9 +59,15 @@ export const TEMPLATES: Record<TemplateKey, Def> = {
     button: 'See membership plans', vars: {},
   },
   refunded: {
-    group: 'Membership', label: 'Refund', when: 'A payment is refunded.',
+    group: 'Membership', label: 'Full refund', when: 'A payment is fully refunded; the membership ends.',
     subject: 'Your refund is on its way', heading: 'Your refund is on its way',
     body: 'We’ve refunded {amount}. It usually reaches your account in 5–10 working days.\n\nYour membership has ended. Your free account stays open if you want to keep browsing.',
+    button: 'Go to your account', vars: { amount: 'the amount refunded' },
+  },
+  refunded_partial: {
+    group: 'Membership', label: 'Partial refund', when: 'Part of a payment is refunded; the membership carries on.',
+    subject: 'Your refund is on its way', heading: 'Your refund is on its way',
+    body: 'We’ve refunded {amount}. It usually reaches your account in 5–10 working days.\n\nYour membership carries on as normal: nothing else changes.',
     button: 'Go to your account', vars: { amount: 'the amount refunded' },
   },
   ack_services: {

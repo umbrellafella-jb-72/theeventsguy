@@ -89,7 +89,7 @@ export async function POST(req: Request) {
         const email = await emailForCustomer(o.customer, o.billing_details?.email ?? o.receipt_email);
         // A full refund ends access straight away; a partial one is a goodwill credit and doesn't.
         if (o.refunded && o.customer) await endMembership(o.customer, await userForCustomer(o.customer, email), { force: true });
-        await mail(email, MAILS.refunded(base, money(o.amount_refunded, o.currency)));
+        await mail(email, o.refunded ? MAILS.refunded(base, money(o.amount_refunded, o.currency)) : MAILS.refundedPartial(base, money(o.amount_refunded, o.currency)));
         await teamAlert(alertsTo(), `Refund: ${email ?? o.customer}`, [`${money(o.amount_refunded, o.currency)} refunded to ${email ?? o.customer}${o.refunded ? ' (full refund, access ended)' : ' (partial, access kept)'}.`, o.livemode === false && 'Stripe TEST mode']);
         break;
       }
