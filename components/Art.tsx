@@ -12,9 +12,9 @@ function Svg({ svg, className, label }: { svg: string; className?: string; label
   return <span className={`art${className ? ` ${className}` : ''}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-export function Triskele({ size = 32, tone = 'glen', ground, ring = true }: { size?: number; tone?: string; ground?: Ground; ring?: boolean }) {
+export function Triskele({ size = 32, tone = 'glen', ground, ring = true, label }: { size?: number; tone?: string; ground?: Ground; ring?: boolean; label?: string }) {
   const A = set(ground);
-  return <Svg svg={A.svg(A.triskele({ ink: v(tone), ring }), ` width="${size}" height="${size}" focusable="false"`)} />;
+  return <Svg label={label} svg={A.svg(A.triskele({ ink: v(tone), ring }), ` width="${size}" height="${size}" focusable="false"`)} />;
 }
 
 export function Triquetra({ size = 40, ground }: { size?: number; ground?: Ground }) {
@@ -28,7 +28,8 @@ export function Ogham({ text, height = 16, tone = 'ink-muted', ground, className
 }
 
 export function Logo() {
-  return <><Triskele size={30} /><span className="wordmark">The Events Guy</span></>;
+  // The mark carries the logo's alt text; the visible wordmark repeats it, so it's hidden from screen readers.
+  return <><Triskele size={30} label="The Events Guy" /><span className="wordmark" aria-hidden="true">The Events Guy</span></>;
 }
 
 export function KnotRule({ id = 'hawser', ground }: { id?: string; ground?: Ground }) {

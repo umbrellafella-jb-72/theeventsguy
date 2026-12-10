@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip-link" href="#main">Skip to main content</a>
         <header className="site-head">
           <div className="wrap">
-            <Link href="/" className="logo"><Logo />{" "}<small>Ecommerce events</small><span className="sr-only">, home page</span></Link>
+            <Link href="/" className="logo"><Logo />{" "}<small aria-hidden="true">Ecommerce events</small></Link>
             <nav className="nav" aria-label="Main">
               <Link href="/" className="nav-home">Home</Link>
               <Link href="/guide">The guide</Link>
