@@ -60,9 +60,12 @@ export async function POST(req: Request) {
         break;
       }
       case 'invoice.payment_failed':
-        { const em = await emailForCustomer(o.customer, o.customer_email);
-          await mail(em, MAILS.paymentFailed(base, money(o.amount_due, o.currency)));
-          await teamAlert(alertsTo(), `Payment failed: ${em ?? o.customer}`, [`A membership payment of ${money(o.amount_due, o.currency)} failed for ${em ?? o.customer}. Stripe will retry.`, o.livemode === false && 'Stripe TEST mode']); }
+        // Members aren't emailed: Stripe sends its own failed-payment email. The team hears only about
+        // failed renewals, not a first checkout (a 3D Secure step or a declined card shows on Stripe's page).
+        if (o.billing_reason === 'subscription_cycle') {
+          const em = await emailForCustomer(o.customer, o.customer_email);
+          await teamAlert(alertsTo(), `Renewal payment failed: ${em ?? o.customer}`, [`A renewal payment of ${money(o.amount_due, o.currency)} failed for ${em ?? o.customer}. Stripe will retry and has emailed them.`, o.livemode === false && 'Stripe TEST mode']);
+        }
         break;
       case 'invoice.upcoming':
         // Stripe sends this before each renewal (set how many days before in Billing → Subscriptions → Upcoming renewal events).

@@ -35,7 +35,7 @@ export const TEMPLATES: Record<TemplateKey, Def> = {
     vars: { plan: 'half-yearly or yearly', until: 'the date the paid period ends', access: 'what their plan opens up (worded by the site for half-yearly or yearly)' },
   },
   paymentFailed: {
-    group: 'Membership', label: 'Payment failed', when: 'A renewal payment fails (Stripe retries).',
+    group: 'Membership', label: 'Payment failed', when: 'Not sent: Stripe emails members about failed payments itself. Kept here in case you switch it back on.',
     subject: 'Your payment didn’t go through', heading: 'Your payment didn’t go through',
     body: 'We couldn’t take your membership payment of {amount}. Stripe will try again over the next few days.\n\nTo keep your access, please check your card details. It only takes a minute.',
     button: 'Update your card', vars: { amount: 'the amount due, e.g. £45.00' },
