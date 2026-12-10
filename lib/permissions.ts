@@ -3,12 +3,14 @@
 // paid membership is separate and unlocks the full guide, calendar sync and reminders.
 
 export type Role = 'registered' | 'organiser' | 'sponsor' | 'speaker' | 'admin';
+/** Roles that open sponsorship budgets and contacts: paying members only, or accounts an admin grants them to. */
+export const MEMBER_ROLES: Role[] = ['organiser', 'sponsor'];
 
 export const ROLES: { key: Role | 'visitor'; label: string; can: string; selfServe: boolean }[] = [
   { key: 'visitor', label: 'Visitor', can: 'View public speaker profiles and summary sponsorship opportunities. Cannot see contact routes or budgets.', selfServe: false },
   { key: 'registered', label: 'Registered user', can: 'Create and manage their own profile, and save searches and shortlists.', selfServe: false },
-  { key: 'organiser', label: 'Organiser', can: 'Post sponsorship opportunities, search sponsors and speakers, send enquiries.', selfServe: true },
-  { key: 'sponsor', label: 'Sponsor', can: 'Publish a sponsor profile, search opportunities, send enquiries.', selfServe: true },
+  { key: 'organiser', label: 'Organiser', can: 'Post sponsorship opportunities, search sponsors and speakers, send enquiries. Included with a membership.', selfServe: true },
+  { key: 'sponsor', label: 'Sponsor', can: 'Publish a sponsor profile, see sponsorship budgets and contacts, send enquiries. Included with a membership.', selfServe: true },
   { key: 'speaker', label: 'Speaker', can: 'Publish a speaker profile, receive and answer enquiries.', selfServe: true },
   { key: 'admin', label: 'Admin', can: 'Approve, edit, hide and remove content, manage users and reports, view reporting.', selfServe: false },
 ];

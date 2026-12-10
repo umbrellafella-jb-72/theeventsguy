@@ -2,7 +2,7 @@ import { signOutEverywhere } from '@/app/admin/security-actions';
 import Link from 'next/link';
 import { getSubscriber } from '@/lib/marketing';
 import { getAccess, longToken } from '@/lib/access';
-import { sessionUser } from '@/lib/users';
+import { getUser, roleNeedsMembership, sessionUser } from '@/lib/users';
 import { refreshMembership } from '@/lib/membership';
 import { storeReady } from '@/lib/store';
 import { emailReady } from '@/lib/email';
@@ -21,13 +21,14 @@ const NEED: Record<string, string> = {
   directory: 'Searching sponsors and speakers needs the Organiser role.',
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; unsubscribed?: string; role?: string; need?: string; welcome?: string; demoBilling?: string; already?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; unsubscribed?: string; role?: string; members?: string; need?: string; welcome?: string; demoBilling?: string; already?: string }> }) {
   const sp = await searchParams;
   let u = await sessionUser();
   // Check Stripe each visit for anyone with a membership on record, so this page never shows one
   // Stripe no longer has (a cancelled or test-mode subscription, say).
   if (u && (u.customer || u.paidUntil)) u = await refreshMembership(u);
   const a = await getAccess();
+  const stored = u ? await getUser(u.id) : null; // roles as saved, before membership rules apply
 
   if (!u) {
     // Accounts not switched on yet: members still get billing from here.
@@ -75,14 +76,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       <section className="acc-card" id="roles">
         <h2>My roles</h2>
-        <p className="muted">One login, as many roles as you need — an organiser who also speaks, say. Profiles are free; you don’t need a membership.</p>
+        <p className="muted">One login, as many roles as you need — an organiser who also speaks, say. A speaker profile is free; the organiser and sponsor roles open sponsorship budgets and contacts, so they come with a membership.</p>
+        {sp.members && <p className="note banner" role="status">The {roleLabel(sp.members as never).toLowerCase()} role comes with a membership. <Link href="/#pricing">See membership plans</Link>, or if you’re a sponsor, <Link href="/sponsors#sponsor-profile">apply to be listed</Link> and we’ll set it up when we approve you.</p>}
         <div className="role-list">
           {ROLES.filter(r => r.key !== 'visitor').map(r => {
             const on = u.roles.includes(r.key as never);
             return (
               <div key={r.key} className={`role${on ? ' is-on' : ''}`}>
                 <div><b>{r.label}</b><p>{r.can}</p></div>
-                {r.selfServe
+                {r.selfServe && stored && roleNeedsMembership(stored, r.key as never)
+                  ? <span className="role-members">{stored.roles.includes(r.key as never) ? 'Paused until you’re a member. ' : ''}<Link className="btn btn-sm btn-secondary" href="/#pricing">Members only</Link></span>
+                  : r.selfServe
                   ? <form action={toggleRole}><input type="hidden" name="role" value={r.key} /><button className={`btn btn-sm ${on ? 'btn-secondary' : 'btn-primary'}`} type="submit">{on ? 'Switch off' : 'Switch on'}</button></form>
                   : <span className="badge">{on ? 'Yours' : r.key === 'admin' ? 'By invitation' : ''}</span>}
               </div>

@@ -2,8 +2,8 @@
 import { logAdmin, maskEmail } from '@/lib/adminlog';
 
 import { redirect } from 'next/navigation';
-import { can, type Role } from '@/lib/permissions';
-import { getUser, saveUser, sessionUser, type User } from '@/lib/users';
+import { MEMBER_ROLES, can, type Role } from '@/lib/permissions';
+import { getUser, roleNeedsMembership, saveUser, sessionUser, type User } from '@/lib/users';
 import {
   cleanUrl, createEnquiry, createReport, getEnquiry, getOpp, getSpeaker, getSponsor, isLinkedIn, list, newOppId, removeContent,
   replyEnquiry, resolveReport, saveOpp, saveSpeaker, saveSponsor, setStatus, type Opportunity, type SpeakerProfile, type SponsorProfile,
@@ -49,7 +49,13 @@ export async function toggleRole(f: FormData) {
   const u = await me();
   const role = str(f, 'role', 20) as Role;
   if (!SELF.includes(role)) redirect('/account');
-  const roles = u.roles.includes(role) ? u.roles.filter(r => r !== role) : [...u.roles, role];
+  const turningOn = !u.roles.includes(role);
+  // Organiser and sponsor open budgets and contacts, so they come with a membership.
+  if (turningOn && MEMBER_ROLES.includes(role)) {
+    const stored = await getUser(u.id);
+    if (stored && roleNeedsMembership(stored, role)) redirect(`/account?members=${role}#roles`);
+  }
+  const roles = turningOn ? [...u.roles, role] : u.roles.filter(r => r !== role);
   await saveUser({ ...u, roles });
   const next = safePath(str(f, 'next', 200));
   redirect(next !== '/' && roles.includes(role) ? next : `/account?role=${role}`);
@@ -280,7 +286,11 @@ export async function moderate(f: FormData) {
   await admin('content.moderate', `Content: ${String(f.get('action') ?? '')}`, `${String(f.get('type') ?? '')} ${String(f.get('id') ?? '')}`);
   const type = str(f, 'type', 20) as 'speaker' | 'sponsor' | 'opportunity';
   const id = str(f, 'id', 60), action = str(f, 'action', 20);
-  if (action === 'approve') await setStatus(type, id, 'published');
+  if (action === 'approve') {
+    await setStatus(type, id, 'published');
+    // Approving a sponsor's profile lets them use the sponsor role without a membership.
+    if (type === 'sponsor') { const owner = await getUser(id); if (owner) await saveUser({ ...owner, roles: [...new Set<Role>([...owner.roles, 'sponsor'])], roleGrants: [...new Set<Role>([...(owner.roleGrants ?? []), 'sponsor'])] }); }
+  }
   else if (action === 'hide') await setStatus(type, id, 'hidden');
   else if (action === 'remove') await removeContent(type, id);
   redirect(`/admin?tab=${str(f, 'tab', 20) || 'queue'}&done=${action}`);
@@ -293,7 +303,8 @@ export async function manageUser(f: FormData) {
   if (action === 'roles') {
     // Admin isn't granted here: admins are exactly the ADMIN_EMAILS list in Vercel.
     const roles = (['organiser', 'sponsor', 'speaker'] as Role[]).filter(r => f.get(`role_${r}`) === 'on');
-    await saveUser({ ...t, roles: ['registered', ...roles] });
+    // A role ticked here is a grant: it works even without a membership.
+    await saveUser({ ...t, roles: ['registered', ...roles], roleGrants: roles.filter(r => MEMBER_ROLES.includes(r)) });
     await logAdmin(a, 'Changed roles', `${maskEmail(t.email)}: ${roles.join(', ') || 'registered only'}`);
   } else if (action === 'suspend' && t.id !== a.id) await saveUser({ ...t, status: 'suspended' });
   else if (action === 'restore') await saveUser({ ...t, status: 'active' });

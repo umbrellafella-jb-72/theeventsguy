@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { sign, verify } from './access';
 import { addTo, allIn, getJSON, newId, redis, setJSON, storeReady } from './store';
-import type { Role } from './permissions';
+import { MEMBER_ROLES, type Role } from './permissions';
 import { periodWindow, quarterOf, quarterRange } from './release';
 
 export type SavedSearch = { id: string; name: string; query: string; createdAt: string };
@@ -23,6 +23,7 @@ export type User = {
   saved: string[];               // shortlisted event ids
   searches: SavedSearch[];
   prefs: { newEvents: boolean; reminders: boolean };
+  roleGrants?: Role[];           // organiser/sponsor given by an admin, so they work without a membership
   sv?: number;                   // session version: "sign out everywhere" adds 1, ending every session
   adminLocked?: boolean;         // never stored: an admin who hasn't confirmed with a fresh code yet
 };
@@ -83,6 +84,8 @@ export async function ensureUser(email: string, init: Partial<User> = {}): Promi
 }
 const pick = (o: Partial<User>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== null && ['name', 'customer', 'lastLogin', 'plan', 'periodStart'].includes(k)));
 
+/** A stored role the account can't use right now (organiser/sponsor without a membership or grant). */
+export const roleNeedsMembership = (u: User, r: Role) => MEMBER_ROLES.includes(r) && !isMember(u) && !(u.roleGrants ?? []).includes(r) && !isDemo(u.email);
 const isDemo = (email: string) => email.endsWith('@demo.theeventsguy.invalid');
 /** Admins are exactly the ADMIN_EMAILS list (plus the demo Admin while demo mode is on). */
 export const isAdminEmail = (email: string) => adminEmails().includes(normEmail(email));
@@ -101,7 +104,9 @@ export async function sessionUser(): Promise<User | null> {
   // Demo accounts (lib/demo.ts) only work while demo mode is on and the site is still gated.
   if (isDemo(u.email) && !((process.env.DEMO_ACCOUNTS || '').trim().replace(/^["']|["']$/g, '').toLowerCase() === 'true' && process.env.SITE_PUBLIC !== 'true')) return null;
   const admin = isDemo(u.email) ? u.roles.includes('admin') : isAdminEmail(u.email);
-  let roles: Role[] = u.roles.filter(r => r !== 'admin');
+  // Organiser and sponsor only count for paying members, or where an admin granted them.
+  const paidRole = (r: Role) => !MEMBER_ROLES.includes(r) || isDemo(u.email) || isMember(u) || (u.roleGrants ?? []).includes(r);
+  let roles: Role[] = u.roles.filter(r => r !== 'admin' && paidRole(r));
   if (!admin) return { ...u, roles };
   if (!isDemo(u.email)) {
     const unlock = verify(jar.get(ADMIN_UNLOCK)?.value, 'admin');

@@ -22,6 +22,7 @@ export function CompareAccounts({ showActions = true }: { showActions?: boolean 
     ['Podcasts and webinars', T('3 picks'), T('3 picks'), Y(`All ${media.length}`), Y(`All ${media.length}`)],
     ['Awards finder', T('How many awards match'), Y('Your shortlist, with reasons'), Y('Your shortlist, with reasons'), Y('Your shortlist, with reasons')],
     ['Speaker profile', N(), Y('Yes, once we approve it'), Y('Yes, once we approve it'), Y('Yes, once we approve it')],
+    ['Sponsor and organiser roles (sponsorship budgets and contacts)', N(), N('No (approved sponsors excepted)'), Y(), Y()],
   ];
   const cell = (c: Cell, k: number) => (
     <td key={k} className={c.yes ? 'cmp-yes' : c.no ? 'cmp-no' : undefined}>

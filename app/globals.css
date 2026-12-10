@@ -1054,3 +1054,4 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .cmp td.cmp-yes { color: var(--glen); font-weight: 600; }
 .cmp td.cmp-no { color: var(--ink-muted); }
 .cmp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-4, 16px); }
+.role-members { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-muted); flex-wrap: wrap; justify-content: flex-end; }
