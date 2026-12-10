@@ -1,5 +1,4 @@
 import { ProtectedForm } from '@/components/forms/ProtectedForm';
-import { recaptchaSiteKey } from '@/lib/recaptcha';
 import { formCopy } from '@/lib/forms';
 import Link from 'next/link';
 import { PageHero } from '@/components/PageHero';
@@ -85,7 +84,7 @@ export default async function AwardFinder({ searchParams }: { searchParams: Prom
               {sent ? (
                 <div><h2 id="enq-title">{copy.thanksHeading}</h2><p className="muted">{copy.thanksText}</p></div>
               ) : (
-                <ProtectedForm to="/api/enquire" className="enquiry" siteKey={recaptchaSiteKey()} action="enquiry">
+                <ProtectedForm to="/api/enquire" className="enquiry">
                   <div className="hp" aria-hidden="true"><label>Leave this empty<input name="eg_hp_check" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" /></label></div>
                   <h2 id="enq-title">{copy.heading}</h2>
                   {copy.intro && <p className="muted">{copy.intro}</p>}

@@ -6,18 +6,18 @@ import { setMarketing } from '@/lib/marketing';
 import { logBlocked, safeFirstName, sendEmail } from '@/lib/email';
 import { renderNotice } from '@/lib/templates';
 import { enquiriesTo, publicEmail } from '@/lib/alerts';
-import { verifyRecaptcha } from '@/lib/recaptcha';
+import { botCheck } from '@/lib/botcheck';
 import { normaliseLinkedIn } from '@/lib/linkedin';
 import { cleanUrl, getSpeaker, getSponsor, list, OPEN_TO, saveSpeaker, saveSponsor, SECTOR_OPTIONS } from '@/lib/portal';
 import { ensureUser, saveUser } from '@/lib/users';
 import { postSlack } from '@/lib/slack';
 
 // Public "Apply to be listed" (speakers) and "Request a sponsor profile" (sponsors) forms.
-// 1. Bot checks: hidden honeypot field, rate limit, reCAPTCHA v3 (when set up).
+// 1. Bot checks: hidden honeypot field, rate limit, Vercel BotID (lib/botcheck.ts).
 // 2. Save it as a lead, and create the person's account with a profile waiting for approval
 //    (they claim it by signing in with the same email; nothing is public until an admin approves).
 // 3. Alert the team, send the applicant an acknowledgement, record roundup consent if ticked.
-export async function POST(req: Request) {
+async function handle(req: Request) {
   const base = siteUrl(req);
   const f = await req.formData();
   const get = (k: string, max = 4000) => String(f.get(k) || '').trim().slice(0, max);
@@ -32,8 +32,8 @@ export async function POST(req: Request) {
   // A bot filled the hidden field: looks like success, nothing saved (logged for Admin).
   if (get('eg_hp_check')) { await logBlocked(FORM_LABELS[form], who, 'the hidden anti-spam field was filled in'); return done; }
   if (await tooMany(`apply:${clientIp(req)}`, 5, 3600)) { await logBlocked(FORM_LABELS[form], who, 'too many applications from one connection'); return fail('busy'); }
-  const captcha = await verifyRecaptcha(get('captcha'), isSponsor ? 'sponsor_profile' : 'speaker_apply', clientIp(req));
-  if (!captcha.ok) { await logBlocked(FORM_LABELS[form], who, `reCAPTCHA: ${captcha.reason ?? 'refused'}${get('captcha_error') ? ` — in the browser: ${get('captcha_error', 200)}` : ''}${captcha.score !== undefined ? ` (score ${captcha.score})` : ''}`); return fail('captcha'); }
+  const bot = await botCheck();
+  if (!bot.ok) { await logBlocked(FORM_LABELS[form], who, bot.reason ?? 'BotID refused'); return fail('captcha'); }
 
   const email = get('email', 200).toLowerCase();
   const name = get('name', 120);
@@ -76,7 +76,6 @@ export async function POST(req: Request) {
       profileId = u.id;
     } catch (e) { console.error('[apply] profile failed', e); }
   }
-  if (captcha.score !== undefined) details.recaptcha_score = String(captcha.score);
   for (const k of Object.keys(details)) if (!details[k]) delete details[k];
 
   const lead = storeReady()
@@ -104,4 +103,13 @@ export async function POST(req: Request) {
   const ack = await renderNotice(`ack_${form}`, { first_name: safeFirstName(name), company: /https?:|www\./i.test(company) ? '' : company }, `${base}/login?next=${isSponsor ? '/portal/sponsor' : '/portal/speaker'}`);
   await sendEmail({ to: email, replyTo: publicEmail(), subject: ack.subject, text: ack.text, html: ack.html, tag: `ack_${form}` });
   return done;
+}
+
+/** Forms sent in the background (components/forms/ProtectedForm.tsx) get the next page as JSON
+ *  instead of a redirect, so the browser never has to follow one. Ordinary form posts still redirect. */
+export async function POST(req: Request) {
+  const res = await handle(req);
+  const next = res.headers.get('location');
+  if (req.headers.get('x-eg-form') === 'fetch' && next && res.status >= 300 && res.status < 400) return Response.json({ next });
+  return res;
 }

@@ -1,12 +1,11 @@
 // The public application forms: speakers "Apply to be listed" and sponsors "Request a sponsor
-// profile". Wording: Admin → Emails & forms. Bot protection: reCAPTCHA v3 (ProtectedForm), a hidden
+// profile". Wording: Admin → Emails & forms. Bot protection: Vercel BotID (ProtectedForm), a hidden
 // honeypot field and rate limits.
 import { ProtectedForm } from './ProtectedForm';
 import { TopicPicker } from './TopicPicker';
 import { taxonomy } from '@/lib/data';
 import { MarketingOptIn } from '../MarketingOptIn';
 import { formCopy } from '@/lib/forms';
-import { recaptchaSiteKey } from '@/lib/recaptcha';
 import { OPEN_TO, SECTOR_OPTIONS } from '@/lib/portal';
 
 const ERRORS: Record<string, string> = {
@@ -28,7 +27,7 @@ export async function SpeakerApplyForm({ applied, error }: { applied?: boolean; 
   if (applied) return <Result applied copy={c} />;
   const err = error && ERRORS[error] ? 'apply-error' : undefined;
   return (
-    <ProtectedForm siteKey={recaptchaSiteKey()} action="speaker_apply" className="enquiry apply-form" id="apply-form">
+    <ProtectedForm className="enquiry apply-form" id="apply-form">
       <h2>{c.heading}</h2>
       {c.intro && <p className="muted">{c.intro}</p>}
       <Result error={error} copy={c} />
@@ -59,7 +58,7 @@ export async function SponsorProfileForm({ applied, error }: { applied?: boolean
   if (applied) return <Result applied copy={c} />;
   const err = error && ERRORS[error] ? 'apply-error' : undefined;
   return (
-    <ProtectedForm siteKey={recaptchaSiteKey()} action="sponsor_profile" className="enquiry apply-form" id="sponsor-form">
+    <ProtectedForm className="enquiry apply-form" id="sponsor-form">
       <h2>{c.heading}</h2>
       {c.intro && <p className="muted">{c.intro}</p>}
       <Result error={error} copy={c} />

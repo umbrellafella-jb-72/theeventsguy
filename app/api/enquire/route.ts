@@ -4,7 +4,7 @@ import { clientIp, storeReady, tooMany } from '@/lib/store';
 import { createLead, FORM_LABELS, updateLead, type LeadForm } from '@/lib/leads';
 import { setMarketing } from '@/lib/marketing';
 import { logBlocked, safeFirstName, sendEmail } from '@/lib/email';
-import { verifyRecaptcha } from '@/lib/recaptcha';
+import { botCheck } from '@/lib/botcheck';
 import { renderNotice } from '@/lib/templates';
 import { enquiriesTo, publicEmail } from '@/lib/alerts';
 import { postSlack } from '@/lib/slack';
@@ -12,7 +12,7 @@ import { postSlack } from '@/lib/slack';
 // Services, Sponsors and Awards-finder enquiries.
 // 1. Save it as a lead (so nothing is lost), 2. email you, 3. send the person an acknowledgement,
 // 4. record marketing consent if they ticked the box.
-export async function POST(req: Request) {
+async function handle(req: Request) {
   const base = siteUrl(req);
   const f = await req.formData();
   const get = (k: string) => String(f.get(k) || '').trim().slice(0, 4000);
@@ -25,8 +25,8 @@ export async function POST(req: Request) {
   // People are limited to 5 enquiries an hour per IP address.
   if (get('eg_hp_check')) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), 'the hidden anti-spam field was filled in'); return back; }
   if (await tooMany(`enquire:${clientIp(req)}`, 5, 3600)) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), 'more than 5 enquiries in an hour from one connection'); return back; }
-  const captcha = await verifyRecaptcha(get('captcha'), 'enquiry', clientIp(req));
-  if (!captcha.ok) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), `reCAPTCHA: ${captcha.reason ?? 'refused'}${get('captcha_error') ? ` — in the browser: ${get('captcha_error').slice(0, 200)}` : ''}${captcha.score !== undefined ? ` (score ${captcha.score})` : ''}`); return back; }
+  const bot = await botCheck();
+  if (!bot.ok) { await logBlocked(FORM_LABELS[form], get('email').toLowerCase(), bot.reason ?? 'BotID refused'); return back; }
   const email = get('email').toLowerCase();
   const ok = get('name') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && (form === 'awards' ? get('quiz') : get('message'));
   if (!ok) return NextResponse.redirect(`${base}${form === 'awards' ? awardsBack : `/${form}`}#enquire`, 303);
@@ -59,4 +59,13 @@ export async function POST(req: Request) {
   // Replies go to the public address, so the private alert inbox (ENQUIRIES_TO) is never shown to the sender.
   await sendEmail({ to: email, replyTo: publicEmail(), subject: ack.subject, text: ack.text, html: ack.html, tag: `ack_${form}` });
   return back;
+}
+
+/** Forms sent in the background (components/forms/ProtectedForm.tsx) get the next page as JSON
+ *  instead of a redirect, so the browser never has to follow one. Ordinary form posts still redirect. */
+export async function POST(req: Request) {
+  const res = await handle(req);
+  const next = res.headers.get('location');
+  if (req.headers.get('x-eg-form') === 'fetch' && next && res.status >= 300 && res.status < 400) return Response.json({ next });
+  return res;
 }

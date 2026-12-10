@@ -68,5 +68,5 @@ export async function middleware(req: NextRequest) {
 export const config = {
   runtime: 'nodejs',
   // Everything except Next's own build files, so the gate covers pages, images and APIs.
-  matcher: ['/((?!_next/static|_next/image|_vercel).*)'], // _vercel: Vercel's own analytics script and endpoint
+  matcher: ['/((?!_next/static|_next/image|_vercel|149e9513-01fa-4fb0-aad4-566afd725d1b).*)'], // _vercel: Vercel Analytics; the UUID path: Vercel BotID's challenge
 };

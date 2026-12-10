@@ -1,4 +1,3 @@
-import { recaptchaReady } from '@/lib/recaptcha';
 import { TEMPLATES, SAMPLE_VARS, getTemplate, renderEvents, renderNotice, type TemplateKey } from '@/lib/templates';
 import { FORMS, formCopy, type FormKey } from '@/lib/forms';
 import { emailLog, emailReady } from '@/lib/email';
@@ -71,7 +70,7 @@ export async function EmailsAdmin({ sp, adminEmail }: { sp: Record<string, strin
           {domain && <li className={/verified/.test(domain) && !/isn’t|only go out/.test(domain) ? 'ok' : 'warn'}>{domain}</li>}
           <li className={process.env.ENQUIRIES_TO ? 'ok' : 'warn'}>{process.env.ENQUIRIES_TO ? `Team inbox set (ENQUIRIES_TO), never shown on the site. It gets form enquiries and applications${slackReady() ? '; payment, membership and admin alerts go to Slack only (email if a Slack post fails)' : ', and all other team alerts until Slack is set up'}.` : 'Team alerts: ENQUIRIES_TO isn’t set, so form alerts go to the public address.'}</li>
           <li className="ok">Replies from customers go to {publicEmail()} (PUBLIC_EMAIL).</li>
-          <li className={recaptchaReady() ? 'ok' : 'warn'}>{recaptchaReady() ? 'reCAPTCHA is protecting the speaker and sponsor application forms.' : 'reCAPTCHA isn’t set up: add NEXT_PUBLIC_RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY in Vercel. Until then the application forms rely on a hidden spam trap and rate limits.'}</li>
+          <li className="ok">Forms are protected by Vercel BotID (invisible, no keys needed), a hidden spam trap, and limits per connection and per email address. Anything blocked shows in the email log below.</li>
           <li className={failures.length ? 'bad' : 'ok'}>{failures.length ? `${failures.length} of the last ${log.length} emails failed. The most recent reason: ${failures[0].error}` : log.length ? `The last ${log.length} emails all went out.` : 'Nothing sent yet.'}</li>
         </ul>
       </section>

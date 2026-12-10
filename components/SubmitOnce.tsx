@@ -10,7 +10,7 @@ export function SubmitOnce() {
       const f = e.target as HTMLFormElement;
       if (!(f instanceof HTMLFormElement) || f.method.toLowerCase() !== 'post' || !(f.getAttribute('action') || '').startsWith('/api/')) return;
       if (f.dataset.sent) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      if (e.defaultPrevented) return; // the form handles it itself (e.g. the reCAPTCHA forms)
+      if (e.defaultPrevented) return; // the form handles it itself (e.g. the BotID-protected forms)
       f.dataset.sent = '1';
       const b = (e.submitter as HTMLButtonElement | null) ?? f.querySelector<HTMLButtonElement>('button[type=submit], button:not([type])');
       // Disable after the browser has read the button's own name/value into the submission.
