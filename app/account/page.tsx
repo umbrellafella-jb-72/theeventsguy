@@ -1,3 +1,4 @@
+import { signOutEverywhere } from '@/app/admin/security-actions';
 import Link from 'next/link';
 import { getSubscriber } from '@/lib/marketing';
 import { getAccess, longToken } from '@/lib/access';
@@ -150,6 +151,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <p className="muted">Messages from organisers, sponsors and speakers are always emailed to you.{!emailReady() && ' (Email sending isn’t switched on for this site yet.)'}</p>
           <button className="btn btn-primary btn-sm" type="submit">Save</button>
         </form>
+      </section>
+      <section className="acc-card" id="sessions" aria-labelledby="sessions-h">
+        <h2 id="sessions-h">Signed in somewhere you shouldn’t be?</h2>
+        <p className="muted">Lost a phone or used a shared computer? This signs your account out on every device, this one included. You can sign straight back in with a new code.</p>
+        <form action={signOutEverywhere}><button className="btn btn-secondary btn-sm" type="submit">Sign out everywhere</button></form>
       </section>
     </div>
   );

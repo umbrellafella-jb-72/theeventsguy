@@ -23,9 +23,13 @@ export type User = {
   saved: string[];               // shortlisted event ids
   searches: SavedSearch[];
   prefs: { newEvents: boolean; reminders: boolean };
+  sv?: number;                   // session version: "sign out everywhere" adds 1, ending every session
+  adminLocked?: boolean;         // never stored: an admin who hasn't confirmed with a fresh code yet
 };
 
 export const SESSION = 'eg_session';
+export const ADMIN_UNLOCK = 'eg_admin';
+export const ADMIN_UNLOCK_HOURS = 8;
 const KEY = (id: string) => `user:${id}`;
 const EMAIL = (e: string) => `user-email:${e.toLowerCase()}`;
 export const normEmail = (e: string) => e.trim().toLowerCase();
@@ -43,7 +47,8 @@ export async function userByEmail(email: string): Promise<User | null> {
   return id ? getUser(id) : null;
 }
 export async function saveUser(u: User): Promise<User> {
-  const next = { ...u, updatedAt: new Date().toISOString() };
+  const { adminLocked: _locked, ...rest } = u;
+  const next = { ...rest, updatedAt: new Date().toISOString() };
   await setJSON(KEY(u.id), next);
   await redis('SET', EMAIL(u.email), u.id);
   await addTo('users', u.id);
@@ -78,7 +83,13 @@ export async function ensureUser(email: string, init: Partial<User> = {}): Promi
 }
 const pick = (o: Partial<User>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== null && ['name', 'customer', 'lastLogin', 'plan', 'periodStart'].includes(k)));
 
-/** The signed-in account, or null (signed out, suspended, or accounts not switched on). */
+const isDemo = (email: string) => email.endsWith('@demo.theeventsguy.invalid');
+/** Admins are exactly the ADMIN_EMAILS list (plus the demo Admin while demo mode is on). */
+export const isAdminEmail = (email: string) => adminEmails().includes(normEmail(email));
+
+/** The signed-in account, or null (signed out, suspended, or accounts not switched on).
+ *  An admin who hasn't confirmed with a fresh emailed code in the last 8 hours comes back without
+ *  the admin role and with adminLocked set, so every admin check on the site refuses until they do. */
 export async function sessionUser(): Promise<User | null> {
   if (!storeReady()) return null;
   const jar = await cookies();
@@ -86,14 +97,27 @@ export async function sessionUser(): Promise<User | null> {
   if (!tok) return null;
   const u = await getUser(tok.c).catch(() => null);
   if (!u || u.status !== 'active') return null;
+  if ((tok.v ?? 0) !== (u.sv ?? 0)) return null; // signed out everywhere since this session began
   // Demo accounts (lib/demo.ts) only work while demo mode is on and the site is still gated.
-  if (u.email.endsWith('@demo.theeventsguy.invalid') && !((process.env.DEMO_ACCOUNTS || '').trim().replace(/^["']|["']$/g, '').toLowerCase() === 'true' && process.env.SITE_PUBLIC !== 'true')) return null;
-  return u;
+  if (isDemo(u.email) && !((process.env.DEMO_ACCOUNTS || '').trim().replace(/^["']|["']$/g, '').toLowerCase() === 'true' && process.env.SITE_PUBLIC !== 'true')) return null;
+  const admin = isDemo(u.email) ? u.roles.includes('admin') : isAdminEmail(u.email);
+  let roles: Role[] = u.roles.filter(r => r !== 'admin');
+  if (!admin) return { ...u, roles };
+  if (!isDemo(u.email)) {
+    const unlock = verify(jar.get(ADMIN_UNLOCK)?.value, 'admin');
+    if (!unlock || unlock.c !== u.id || (unlock.v ?? 0) !== (u.sv ?? 0)) return { ...u, roles, adminLocked: true };
+  }
+  roles = [...roles, 'admin'];
+  return { ...u, roles };
 }
 
-export function sessionCookie(userId: string) {
+export function sessionCookie(userId: string, sv = 0) {
   const e = Math.floor(Date.now() / 1000) + 90 * 86400;
-  return { name: SESSION, value: sign({ c: userId, e, t: 'session' }), options: { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/', expires: new Date(e * 1000) } };
+  return { name: SESSION, value: sign({ c: userId, e, t: 'session', v: sv }), options: { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/', expires: new Date(e * 1000) } };
+}
+export function adminUnlockCookie(u: User) {
+  const e = Math.floor(Date.now() / 1000) + ADMIN_UNLOCK_HOURS * 3600;
+  return { name: ADMIN_UNLOCK, value: sign({ c: u.id, e, t: 'admin', v: u.sv ?? 0 }), options: { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/', expires: new Date(e * 1000) } };
 }
 export const loginToken = (email: string) => sign({ c: normEmail(email), e: Math.floor(Date.now() / 1000) + 30 * 60, t: 'login' });
 /** The window a member sees in full: half-yearly = the 6 months paid for ("2026-12-08..2027-06-07"),

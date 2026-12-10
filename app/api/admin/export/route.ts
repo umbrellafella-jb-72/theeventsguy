@@ -1,3 +1,4 @@
+import { logAdmin } from '@/lib/adminlog';
 import { sessionUser } from '@/lib/users';
 import { can } from '@/lib/permissions';
 import { allLeads, FORM_LABELS, type LeadForm } from '@/lib/leads';
@@ -11,8 +12,10 @@ const csv = (rows: unknown[][]) => rows.map(r => r.map(cell).join(',')).join('\r
 
 export async function GET(req: Request) {
   const u = await sessionUser();
+  if (u?.adminLocked) return Response.redirect(new URL('/admin/unlock?next=/admin%3Ftab%3Dleads', req.url), 303);
   if (!can(u, 'leads.manage')) return new Response('Not allowed', { status: 403 });
   const q = new URL(req.url).searchParams;
+  await logAdmin(u!, 'Exported a CSV', q.get('what') ?? 'leads');
   const day = new Date().toISOString().slice(0, 10);
   let body: string, name: string;
   if (q.get('what') === 'subscribers') {

@@ -1026,3 +1026,14 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 /* "Home" shows in the menu on phones only; on wider screens the logo is the way home. */
 .nav .nav-home { display: none; }
 @media (max-width: 600px) { .nav .nav-home { display: inline-flex; } }
+
+/* Admin unlock + security */
+.unlock .acc-card { max-width: 520px; }
+.unlock-form { display: grid; gap: 8px; max-width: 280px; }
+.unlock-form input { font-size: 22px; letter-spacing: .15em; text-align: center; }
+.unlock-resend { margin-top: 12px; }
+.admin-log { max-width: none; font-size: 14px; }
+.admin-log th, .admin-log td { text-align: left; font-weight: 400; padding: 6px 8px 6px 0; vertical-align: top; }
+.admin-log thead th { font-weight: 700; }
+.admin-log td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin-log td:last-child { color: var(--ink-muted); }

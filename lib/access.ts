@@ -8,7 +8,8 @@ export const COOKIE = 'eg_access';
 // feed URL. prefs: the one-click email opt-out link.
 // session: a signed-in account (c = user id). login: a 30-minute emailed sign-in link (c = email).
 // q (access cookies only): the window a half-yearly member may see in full, e.g. "2026-12-08..2027-06-07" (older quarterly: "2026-Q4").
-export type Token = { c: string; e: number; t: 'access' | 'restore' | 'feed' | 'prefs' | 'session' | 'login' | 'news' | 'pending'; q?: string };
+// admin: Admin unlocked with a fresh emailed code (8 hours). v: the account's session version ("sign out everywhere" bumps it).
+export type Token = { c: string; e: number; t: 'access' | 'restore' | 'feed' | 'prefs' | 'session' | 'login' | 'news' | 'pending' | 'admin'; q?: string; v?: number };
 // pending: on the device that asked for a sign-in email, which address it's waiting for (so the
 // emailed code can be typed in there). It is NOT a sign-in by itself.
 

@@ -1,4 +1,5 @@
 'use server';
+import { logAdmin, maskEmail } from '@/lib/adminlog';
 
 import { redirect } from 'next/navigation';
 import { can, type Role } from '@/lib/permissions';
@@ -118,7 +119,7 @@ export async function saveSpeakerProfile(f: FormData) {
  *  LinkedIn shares, then opens the profile for the admin to check and publish. */
 /** Admin: permanently delete the ticked speaker profiles (and placeholder accounts for admin-added ones). */
 export async function deleteSpeakers(f: FormData) {
-  await admin('content.moderate');
+  await admin('content.moderate', 'Deleted speakers', `${f.getAll('id').length} profile(s)`);
   if (f.get('confirm') !== 'yes') redirect('/admin?tab=speakers&deleted=confirm#added-today');
   const ids = [...new Set(f.getAll('id').map(String).filter(Boolean))].slice(0, 200);
   let n = 0;
@@ -133,7 +134,7 @@ export async function deleteSpeakers(f: FormData) {
 }
 
 export async function addSpeakerFromLinkedIn(f: FormData) {
-  const a = await admin('content.moderate');
+  const a = await admin('content.moderate', 'Added a speaker from LinkedIn', String(f.get('linkedin') ?? ''));
   const li = normaliseLinkedIn(str(f, 'linkedin', 300));
   if (!li) redirect('/admin?tab=speakers&li=bad');
   const existing = await speakerByLinkedIn(li);
@@ -268,13 +269,15 @@ export async function deleteSearch(f: FormData) {
 }
 
 // ---------- Admin ----------
-async function admin(p: 'content.moderate' | 'users.manage' | 'reports.manage' | 'leads.manage') {
+async function admin(p: 'content.moderate' | 'users.manage' | 'reports.manage' | 'leads.manage', action?: string, detail?: string) {
   const u = await me('/admin');
+  if (u.adminLocked) redirect('/admin/unlock');
   if (!can(u, p)) redirect('/account');
+  if (action) await logAdmin(u, action, detail);
   return u;
 }
 export async function moderate(f: FormData) {
-  await admin('content.moderate');
+  await admin('content.moderate', `Content: ${String(f.get('action') ?? '')}`, `${String(f.get('type') ?? '')} ${String(f.get('id') ?? '')}`);
   const type = str(f, 'type', 20) as 'speaker' | 'sponsor' | 'opportunity';
   const id = str(f, 'id', 60), action = str(f, 'action', 20);
   if (action === 'approve') await setStatus(type, id, 'published');
@@ -283,35 +286,35 @@ export async function moderate(f: FormData) {
   redirect(`/admin?tab=${str(f, 'tab', 20) || 'queue'}&done=${action}`);
 }
 export async function manageUser(f: FormData) {
-  const a = await admin('users.manage');
+  const a = await admin('users.manage', `User: ${String(f.get('action') ?? '')}`, String(f.get('id') ?? ''));
   const t = await getUser(str(f, 'id', 60));
   if (!t) redirect('/admin?tab=users');
   const action = str(f, 'action', 20);
   if (action === 'roles') {
-    const roles = (['organiser', 'sponsor', 'speaker', 'admin'] as Role[]).filter(r => f.get(`role_${r}`) === 'on');
-    // An admin can't remove their own admin role (so the site always keeps one).
-    if (t.id === a.id && !roles.includes('admin')) roles.push('admin');
+    // Admin isn't granted here: admins are exactly the ADMIN_EMAILS list in Vercel.
+    const roles = (['organiser', 'sponsor', 'speaker'] as Role[]).filter(r => f.get(`role_${r}`) === 'on');
     await saveUser({ ...t, roles: ['registered', ...roles] });
+    await logAdmin(a, 'Changed roles', `${maskEmail(t.email)}: ${roles.join(', ') || 'registered only'}`);
   } else if (action === 'suspend' && t.id !== a.id) await saveUser({ ...t, status: 'suspended' });
   else if (action === 'restore') await saveUser({ ...t, status: 'active' });
   redirect(`/admin?tab=users&q=${encodeURIComponent(str(f, 'q', 100))}&done=${action}`);
 }
 export async function saveLead(f: FormData) {
-  await admin('leads.manage');
+  await admin('leads.manage', 'Updated a lead', String(f.get('id') ?? ''));
   const id = str(f, 'id', 60);
   const status = str(f, 'status', 20) as LeadStatus;
   await updateLead(id, { ...(LEAD_STATUSES.some(s => s.key === status) ? { status } : {}), notes: str(f, 'notes', 4000) });
   redirect(`/admin?tab=leads&lead=${id}&${str(f, 'filters', 200)}&done=saved#${id}`);
 }
 export async function closeReport(f: FormData) {
-  await admin('reports.manage');
+  await admin('reports.manage', 'Resolved a report', String(f.get('id') ?? ''));
   await resolveReport(str(f, 'id', 60));
   redirect('/admin?tab=reports&done=resolved');
 }
 
 /** Admin: hide or show a speaker that comes from the Google Sheet (the sheet itself is untouched). */
 export async function toggleSheetSpeaker(f: FormData) {
-  await admin('content.moderate');
+  await admin('content.moderate', `Sheet speaker: ${String(f.get('action') ?? '')}`, String(f.get('id') ?? ''));
   const id = str(f, 'id', 120);
   const { hideSheetSpeaker } = await import('@/lib/portal');
   await hideSheetSpeaker(id, str(f, 'action', 10) === 'hide');
@@ -320,7 +323,7 @@ export async function toggleSheetSpeaker(f: FormData) {
 
 // ---------- Emails & forms (Admin) ----------
 export async function saveEmailTemplate(f: FormData) {
-  await admin('content.moderate');
+  await admin('content.moderate', f.get('reset') ? 'Reset an email' : 'Edited an email', String(f.get('key') ?? ''));
   const { isTemplateKey, saveTemplate, resetTemplate } = await import('@/lib/templates');
   const key = str(f, 'key', 40);
   if (!isTemplateKey(key)) redirect('/admin?tab=emails');
@@ -329,7 +332,7 @@ export async function saveEmailTemplate(f: FormData) {
   redirect(`/admin?tab=emails&saved=${key}#tpl-${key}`);
 }
 export async function sendSlackTest() {
-  await admin('content.moderate');
+  await admin('content.moderate', 'Sent a Slack test');
   const { postSlack, slackReady } = await import('@/lib/slack');
   if (!slackReady()) redirect('/admin?tab=emails&slack=off#slack');
   const ok = await postSlack('Test from The Events Guy', ['Slack is connected. New enquiries, speaker and sponsor applications, approvals and membership events will appear in this channel.'], { label: 'Open Admin', url: `${siteUrl()}/admin` });
@@ -354,7 +357,7 @@ export async function sendTestEmail(f: FormData) {
   redirect(`/admin?tab=emails&test=${sent === r.list.length ? 'sent' : sent ? 'some' : 'failed'}&n=${sent}&of=${r.list.length}&key=${key}#tpl-${key}`);
 }
 export async function saveFormText(f: FormData) {
-  await admin('content.moderate');
+  await admin('content.moderate', f.get('reset') ? 'Reset form wording' : 'Edited form wording', String(f.get('key') ?? ''));
   const { FORMS, isFormKey, saveFormCopy, resetFormCopy } = await import('@/lib/forms');
   const key = str(f, 'key', 40);
   if (!isFormKey(key)) redirect('/admin?tab=emails');
@@ -367,7 +370,7 @@ export async function saveFormText(f: FormData) {
 
 /** Admin → Emails & forms → Recent emails: empty the log (the emails themselves are unaffected). */
 export async function clearEmailLog() {
-  const u = await admin('content.moderate');
+  const u = await admin('content.moderate', 'Cleared the email log');
   const { del } = await import('@/lib/store');
   await del('emaillog');
   console.info('[admin] email log cleared by', u.email);
@@ -375,7 +378,7 @@ export async function clearEmailLog() {
 }
 
 export async function saveTestRecipients(f: FormData) {
-  await admin('content.moderate');
+  await admin('content.moderate', 'Changed test email recipients');
   const { saveTestSettings } = await import('@/lib/testmail');
   const bad = await saveTestSettings(str(f, 'emails', 2000), f.get('me') === 'on', f.get('team') === 'on');
   redirect(`/admin?tab=emails&recipients=${bad.length ? 'bad' : 'saved'}${bad.length ? `&badlist=${encodeURIComponent(bad.join(', '))}` : ''}#test-recipients`);

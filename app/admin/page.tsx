@@ -1,4 +1,7 @@
 import { EmailsAdmin } from '@/components/admin/EmailsAdmin';
+import { ADMIN_UNLOCK_HOURS, isAdminEmail } from '@/lib/users';
+import { adminLog } from '@/lib/adminlog';
+import { endSessionsFor } from './security-actions';
 import { ReportPage, ReportingGrid } from '@/components/admin/Reporting';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -18,7 +21,7 @@ import { StatusBadge } from '@/components/portal/Bits';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin — The Events Guy', robots: { index: false } };
 
-const TABS = [['leads', 'Leads'], ['queue', 'Approvals'], ['speakers', 'Speakers'], ['content', 'All content'], ['users', 'Users'], ['reports', 'Reports'], ['emails', 'Emails & forms'], ['reporting', 'Reporting']] as const;
+const TABS = [['leads', 'Leads'], ['queue', 'Approvals'], ['speakers', 'Speakers'], ['content', 'All content'], ['users', 'Users'], ['reports', 'Reports'], ['emails', 'Emails & forms'], ['reporting', 'Reporting'], ['security', 'Security']] as const;
 type Item = { type: 'speaker' | 'sponsor' | 'opportunity'; id: string; title: string; sub: string; status: Status; updatedAt: string; edit: string; view: string | null };
 
 function Actions({ it, tab }: { it: Item; tab: string }) {
@@ -39,8 +42,11 @@ function Actions({ it, tab }: { it: Item; tab: string }) {
 export default async function Admin({ searchParams }: { searchParams: Promise<{ saved?: string; test?: string; key?: string; reset?: string; li?: string; tab?: string; q?: string; done?: string; status?: string; form?: string; lead?: string; metric?: string; deleted?: string }> }) {
   const sp = await searchParams;
   const { me } = await pageUser('/admin');
+  if (me.adminLocked) redirect(`/admin/unlock?next=${encodeURIComponent('/admin' + (sp.tab ? `?tab=${sp.tab}` : ''))}`);
   if (!can(me, 'reporting.view')) redirect('/account');
   const tab = TABS.some(t => t[0] === sp.tab) ? sp.tab! : 'leads';
+  const log = tab === 'security' ? await adminLog(100) : [];
+  const adminCount = (process.env.ADMIN_EMAILS || '').split(',').filter(x => x.trim()).length;
   const [speakers, sponsors, opps, users, reports, enquiries, leads, subscriberIds] = await Promise.all([allSpeakers(), allSponsors(), allOpps(), allUsers(), allReports(), allEnquiries(), allLeads(), members('subscribers')]);
   const hiddenSheet = await hiddenSheetSpeakers();
   const newLeads = leads.filter(l => l.status === 'new');
@@ -64,7 +70,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <nav className="admin-tabs" aria-label="Admin">{TABS.map(([k, l]) => (
         <Link key={k} href={`/admin?tab=${k}`} aria-current={tab === k ? 'page' : undefined}>{l}{k === 'leads' && newLeads.length ? <span className="n">{newLeads.length}</span> : null}{k === 'queue' && pending.length ? <span className="n">{pending.length}</span> : null}{k === 'reports' && openReports.length ? <span className="n">{openReports.length}</span> : null}</Link>
       ))}</nav>
-      {sp.done && <p className="note banner" role="status">{({ hide: 'Hidden from the site. Nothing was deleted; show it again any time.', approve: 'Now shown on the site.', remove: 'Removed for good.', suspend: 'Account suspended.', restore: 'Account restored.', roles: 'Roles saved.' } as Record<string, string>)[sp.done] ?? 'Done.'}</p>}
+      {sp.done && <p className="note banner" role="status">{({ hide: 'Hidden from the site. Nothing was deleted; show it again any time.', approve: 'Now shown on the site.', remove: 'Removed for good.', suspend: 'Account suspended.', restore: 'Account restored.', roles: 'Roles saved.', sessions: 'Every session for that account has ended. They’ll need a new sign-in code.' } as Record<string, string>)[sp.done] ?? 'Done.'}</p>}
 
       {tab === 'queue' && (pending.length === 0 ? <p className="muted">Nothing waiting for approval.</p> : (
         <div className="plist">{pending.map(it => (
@@ -154,9 +160,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <div><b>{u.email}</b><span className="muted"> · {u.name ?? 'no name'} · joined {u.createdAt.slice(0, 10)}{isMember(u) ? ' · member' : ''}</span>{u.status === 'suspended' && <span className="badge badge-rowan">Suspended</span>}</div>
               <form action={manageUser} className="role-form">
                 <input type="hidden" name="id" value={u.id} /><input type="hidden" name="action" value="roles" /><input type="hidden" name="q" value={sp.q ?? ''} />
-                {(['organiser', 'sponsor', 'speaker', 'admin'] as Role[]).map(r => <label key={r} className="check"><input type="checkbox" name={`role_${r}`} defaultChecked={u.roles.includes(r)} disabled={r === 'admin' && u.id === me.id} /> {roleLabel(r)}</label>)}
+                {(['organiser', 'sponsor', 'speaker'] as Role[]).map(r => <label key={r} className="check"><input type="checkbox" name={`role_${r}`} defaultChecked={u.roles.includes(r)} /> {roleLabel(r)}</label>)}
+                {isAdminEmail(u.email) && <span className="muted small">Admin (set by ADMIN_EMAILS in Vercel)</span>}
                 <button className="btn btn-secondary btn-sm" type="submit">Save roles</button>
               </form>
+              <form action={endSessionsFor}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="q" value={sp.q ?? ''} /><button className="btn btn-ghost btn-sm" type="submit">End all sessions</button></form>
               {u.id !== me.id && <form action={manageUser}><input type="hidden" name="id" value={u.id} /><input type="hidden" name="q" value={sp.q ?? ''} /><input type="hidden" name="action" value={u.status === 'suspended' ? 'restore' : 'suspend'} /><button className="btn btn-ghost btn-sm" type="submit">{u.status === 'suspended' ? 'Restore' : 'Suspend'}</button></form>}
             </div>
           ))}</div>
@@ -211,6 +219,27 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
 
+      {tab === 'security' && (
+        <div className="report-page">
+          <section className="acc-card">
+            <h2>How Admin is protected</h2>
+            <ul>
+              <li>Admins are exactly the addresses in <code>ADMIN_EMAILS</code> in Vercel ({adminCount} now). Admin can’t be granted from this page; removing an address there removes its access at once.</li>
+              <li>Opening Admin needs a fresh emailed code every {ADMIN_UNLOCK_HOURS} hours, even when signed in. Each one sends an “Admin sign-in” alert to the team inbox and Slack.</li>
+              <li>Anyone can end all their sessions from their account page; you can do it for any account in Users.</li>
+              <li>Admins: keep two-step sign-in switched on for your email account, because the codes go there.</li>
+            </ul>
+          </section>
+          <section className="acc-card">
+            <h2>Admin activity</h2>
+            {log.length === 0 ? <p className="muted">Nothing logged yet.</p> : (
+              <table className="report-table admin-log"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Detail</th></tr></thead>
+                <tbody>{log.map((e, i) => <tr key={i}><td>{new Date(e.at).toLocaleString('en-GB', { timeZone: 'Europe/London', dateStyle: 'short', timeStyle: 'short' })}</td><td>{e.who}</td><td>{e.action}</td><td>{e.detail ?? ''}</td></tr>)}</tbody></table>
+            )}
+            <p className="muted small">The last 100 of up to 500 kept. People are shown by name or a masked email.</p>
+          </section>
+        </div>
+      )}
       {tab === 'reporting' && (() => {
         const d = { users, speakers, sponsors, opps, enquiries, leads, reports, events, pendingCount: pending.length, pending: pending.map(p => ({ title: p.title, sub: p.sub, updatedAt: p.updatedAt })) };
         return sp.metric ? <ReportPage d={d} slug={sp.metric} /> : <ReportingGrid d={d} />;

@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (!u) { await seedDemo(); u = await userByEmail(personaEmail(p.key)); }
   if (!u) return NextResponse.redirect(`${base}/demo`, 303);
   const res = NextResponse.redirect(`${base}${p.start}`, 303);
-  const s = sessionCookie(u.id); res.cookies.set(s.name, s.value, s.options);
+  const s = sessionCookie(u.id, u.sv ?? 0); res.cookies.set(s.name, s.value, s.options);
   res.cookies.delete(COOKIE); // drop any real membership cookie so the persona's own access applies
   return res;
 }

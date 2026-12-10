@@ -13,7 +13,7 @@ import { publicEmail } from '@/lib/alerts';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ checkout?: string; plan?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ checkout?: string; plan?: string; signedout?: string }> }) {
   const sp = await searchParams;
   const access = await getAccess();
   const summaries = monthSummaries();
@@ -32,6 +32,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
 
   return (
     <>
+      {sp.signedout === 'all' && <div className="wrap"><p className="note banner" role="status">You’re signed out on every device. Sign in again whenever you like with a new code.</p></div>}
       <section className="hero">
         <div className="wrap hero-grid">
           <GuyPortrait className="hero-guy" size={300} />
