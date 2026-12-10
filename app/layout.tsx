@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { Analytics } from '@vercel/analytics/next';
+import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { getAccess } from '@/lib/access';
 import { sessionUser } from '@/lib/users';
 import { personaFor } from '@/lib/demo';
@@ -73,7 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </footer>
         <CookieConsent />
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

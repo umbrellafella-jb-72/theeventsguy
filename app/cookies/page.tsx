@@ -20,9 +20,10 @@ export default function Cookies() {
           </table>
         </div>
         <h2>Strictly necessary cookies</h2>
-        <p>These keep your subscription working and protect our forms from spam, so they don’t need your consent. We don’t use them to track you or for advertising. Google’s reCAPTCHA only loads when you start filling in the speaker or sponsor application form.</p>
+        <p>These keep your subscription working and protect our forms from spam, so they don’t need your consent. We don’t use them to track you or for advertising. Google’s reCAPTCHA only loads when you start filling in one of our forms.</p>
         <h2>Analytics and marketing</h2>
-        <p>We don’t use any analytics or marketing cookies yet. If we add them, they will stay off until you accept them, and this page will list each one.</p>
+        <p>We count visits with Vercel Web Analytics, which uses no cookies and stores nothing on your device. It works out unique visitors from a code made from each request that resets every day, so you can’t be followed from one day to the next or across other websites. It records the page (without anything after a “?” in the address), where you came from, your country, and your browser and device type. We don’t send it account, sign-in or admin pages.</p>
+        <p>We don’t use any marketing or advertising cookies. If we add any, they will stay off until you accept them, and this page will list each one.</p>
         <h2>Changing your mind</h2>
         <p>You can change your choices at any time: <CookieSettingsLink />. You can also clear cookies in your browser settings.</p>
       </div>

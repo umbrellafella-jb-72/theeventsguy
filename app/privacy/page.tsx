@@ -25,9 +25,9 @@ export default function Privacy() {
           <li><b>Messages:</b> enquiries you send or receive through the site, and anything you send through the contact forms (Services, Sponsors and the awards finder, including your quiz answers), and speaker or sponsor profile applications. Applying creates a free account for your email address with your profile waiting for our approval; sign in with that address to edit or delete it. We keep these as a record so we can reply and follow up.</li>
           <li><b>Roundup consent:</b> if you tick the box for our monthly roundup, when and where you agreed — and when you unsubscribe.</li>
           <li><b>Reports:</b> if you report content, what you report and why.</li>
-          <li><b>Technical data:</b> your IP address, used briefly to stop spam and abuse (for example, limiting sign-in requests), and the cookies listed on our <Link href="/cookies">cookies page</Link>. The speaker and sponsor application forms use Google reCAPTCHA, which sends Google your IP address and details of your browser and how you use the form, to check you’re a person.</li>
+          <li><b>Technical data:</b> your IP address, used briefly to stop spam and abuse (for example, limiting sign-in requests), and the cookies listed on our <Link href="/cookies">cookies page</Link>. Our forms use Google reCAPTCHA, which sends Google your IP address and details of your browser and how you use the form, to check you’re a person.</li>
         </ul>
-        <p>We don’t use advertising trackers, and we don’t buy or sell personal data.</p>
+        <p>We count visits with Vercel Web Analytics, which is cookieless and doesn’t identify you: see our <Link href="/cookies">cookies page</Link>. We don’t use advertising trackers, and we don’t buy or sell personal data.</p>
 
         <h2>Why we use it, and our legal basis</h2>
         <ul>
