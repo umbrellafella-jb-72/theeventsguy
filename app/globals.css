@@ -1055,3 +1055,5 @@ h1, h2, h3, h4, p, li, dd, dt, td, th, a, .badge, label, summary { overflow-wrap
 .cmp td.cmp-no { color: var(--ink-muted); }
 .cmp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-4, 16px); }
 .role-members { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-muted); flex-wrap: wrap; justify-content: flex-end; }
+/* The featured banner clips its edges and the buttons sit at its foot, so its menus open upwards. */
+.fhero .menu-list { top: auto; bottom: calc(100% + 6px); }
