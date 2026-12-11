@@ -4,8 +4,7 @@ export const OPERATOR = {
   // Confirmed 10 Dec 2026. Vercel's NEXT_PUBLIC_LEGAL_NAME / NEXT_PUBLIC_LEGAL_ADDRESS still override these if set.
   name: process.env.NEXT_PUBLIC_LEGAL_NAME || 'The Digital Facilitators Group Limited',
   address: process.env.NEXT_PUBLIC_LEGAL_ADDRESS || 'Suite A, 82 James Carter Road, Mildenhall, Bury St. Edmunds, Suffolk IP28 7DE',
-  companyNo: process.env.NEXT_PUBLIC_COMPANY_NUMBER || '',
-  ico: process.env.NEXT_PUBLIC_ICO_NUMBER || '[ICO registration number]',
+  companyNo: process.env.NEXT_PUBLIC_COMPANY_NUMBER || '17632504',
   // privacy@ as agreed on 2 Dec; hello@ until privacy@ exists (set NEXT_PUBLIC_PRIVACY_EMAIL to switch).
   email: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || 'hello@theeventsguy.co.uk',
   updated: '11 November 2026',

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { siteUrl, planFromInterval, type MemberPlan } from '@/lib/stripe';
+import { siteUrl, planFromInterval, stripe, type MemberPlan } from '@/lib/stripe';
 import { claimOnce, storeReady } from '@/lib/store';
 import { MAILS, day, emailForCustomer, endMembership, mail, money, newMemberAlert, startMembership, userForCustomer } from '@/lib/lifecycle';
 import { setJSON } from '@/lib/store';
@@ -46,7 +46,8 @@ export async function POST(req: Request) {
       case 'checkout.session.completed': {
         if (o.mode !== 'subscription' || o.status !== 'complete') break;
         const email = (o.customer_details?.email ?? o.customer_email ?? null)?.toLowerCase() ?? null;
-        const until = Math.floor(Date.now() / 1000) + (planOf(o) === 'yearly' ? 365 : 92) * 86400;
+        // The real renewal date from Stripe; if Stripe can't be asked, the plan's length in calendar months.
+        const until = await periodEnd(o.subscription, planOf(o));
         // Membership goes on an existing account with this email; it never signs anyone in.
         await startMembership(o.customer, await userForCustomer(o.customer, email), until, planOf(o) as MemberPlan | null, Math.floor(Date.now() / 1000));
         // One welcome email per checkout, whether this or the checkout return page gets there first.
@@ -102,4 +103,15 @@ export async function POST(req: Request) {
     return new Response('Handler error', { status: 500 }); // Stripe retries
   }
   return Response.json({ received: true });
+}
+
+/** When the membership paid for at checkout runs out. */
+async function periodEnd(subscription: unknown, plan: string | null): Promise<number> {
+  const id = typeof subscription === 'string' ? subscription : (subscription as { id?: string } | null)?.id;
+  if (id) {
+    try { const sub = await stripe<{ current_period_end?: number; items?: { data?: { current_period_end?: number }[] } }>(`/subscriptions/${id}`);
+      const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end; if (end) return end; } catch { /* fall back below */ }
+  }
+  const d = new Date(); d.setMonth(d.getMonth() + (plan === 'yearly' ? 12 : plan === 'halfyearly' ? 6 : 3));
+  return Math.floor(d.getTime() / 1000);
 }

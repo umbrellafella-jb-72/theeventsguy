@@ -53,7 +53,7 @@ export default async function Sponsors({ searchParams }: { searchParams: Promise
               <article key={o.id} className="dir-card"><h3><Link href={`/opportunities/${o.id}`}>{o.title}</Link></h3><p className="muted">{[o.eventName, o.when, o.city].filter(Boolean).join(' · ')}</p><p>{o.summary}</p></article>
             ))}</div>
           ) : <p className="muted">Organisers post sponsorship opportunities here. <Link href="/login?next=/portal/opportunities">Post yours</Link> — it’s free.</p>}
-          <p className="muted" style={{ marginTop: 12 }}>Budgets and contact routes are shown to signed-in sponsors and organisers. <Link href="#sponsor-profile">Request a free sponsor profile</Link>.</p>
+          <p className="muted" style={{ marginTop: 12 }}>Packages, budgets and contacts are shown to members with the Sponsor or Organiser role, and to sponsors we approve. <Link href="#sponsor-profile">Apply for a sponsor profile</Link>.</p>
         </section>
         {brands.length > 0 && (
           <section className="section">

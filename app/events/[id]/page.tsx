@@ -134,7 +134,7 @@ export default async function EventPage({ params, searchParams }: Props) {
               </dl>
               <div className="ev-actions">
                 {(e.bookingUrl || e.website) && <a className="btn btn-primary" href={e.bookingUrl || e.website!} target="_blank" rel="noopener noreferrer">{e.bookingUrl ? 'Book tickets' : 'Tickets & registration'}<span className="sr-only"> (opens in a new tab)</span></a>}
-                <EventActions e={e} paid={access.paid} full />
+                <EventActions e={e} paid={access.paid} full canSave={signedIn || access.paid} />
               </div>
               <p className="print-brand">Brought to you by The Events Guy · theeventsguy.co.uk · Printed for a member — please don’t redistribute.</p>
             </>
@@ -163,7 +163,7 @@ export default async function EventPage({ params, searchParams }: Props) {
               </ul>
               <Link className="btn btn-primary" href="/#pricing">See membership plans</Link>
               <p className="muted" style={{ marginTop: 12 }}>Already a member? <Link href="/login">Sign in</Link>.</p>
-              <div className="ev-actions" style={{ marginTop: 16 }}><EventActions e={teaser(e)} paid={false} full={false} /></div>
+              <div className="ev-actions" style={{ marginTop: 16 }}><EventActions e={teaser(e)} paid={false} full={false} canSave={signedIn || access.paid} /></div>
             </div>
             )
           )}

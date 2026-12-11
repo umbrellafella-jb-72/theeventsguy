@@ -32,8 +32,8 @@ export default async function Opportunity({ params, searchParams }: { params: Pr
         {!o.locked && <><dt>Packages</dt><dd style={{ whiteSpace: 'pre-line' }}>{o.packages ?? 'Ask the organiser'}</dd><dt>Budget</dt><dd>{o.budget ?? 'Ask the organiser'}</dd><dt>Contact</dt><dd>{o.contact ?? 'Send an enquiry below'}</dd></>}
       </dl>
       {o.locked ? (
-        <div className="lock-panel ev-page-lock"><h2>Budgets and contact routes are for sponsors</h2><p>Create a free account and switch on the Sponsor role to see packages, prices and how to get in touch, and to send the organiser an enquiry.</p>
-          <Link className="btn btn-primary" href={viewer ? '/account#roles' : `/login?next=/opportunities/${o.id}`}>{viewer ? 'Switch on the Sponsor role' : 'Sign in or create a free account'}</Link></div>
+        <div className="lock-panel ev-page-lock"><h2>Packages, budgets and contacts are for members</h2><p>Members with the Sponsor or Organiser role see each opportunity’s packages, budget and contact, and can send the organiser an enquiry. Sponsors we approve get the same access.</p>
+          <Link className="btn btn-primary" href={viewer ? '/#pricing' : `/login?next=/opportunities/${o.id}`}>{viewer ? 'See membership plans' : 'Sign in'}</Link></div>
       ) : mine ? <p><Link className="btn btn-secondary" href={`/portal/opportunities?edit=${o.id}`}>Edit</Link></p>
         : <p><Link className="btn btn-primary" href={`/portal/enquire?type=opportunity&id=${o.id}`}>Send the organiser an enquiry</Link></p>}
       <ReportButton type="opportunity" id={o.id} label={o.title} back={`/opportunities/${o.id}`} />

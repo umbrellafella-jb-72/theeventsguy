@@ -21,7 +21,7 @@ export function EventActions({ e, paid, full, compact, canSave = paid }: { e: Ev
         ? <button className={`btn btn-sm ${isSaved ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={isSaved} onClick={() => setSaved(e.id, !isSaved)}>
             {isSaved ? '★ Saved' : '☆ Save'}<span className="sr-only"> {e.name}</span>
           </button>
-        : <a className="btn btn-secondary btn-sm" href="/login?next=/guide" title="Save events with a free account">☆ Save<span className="sr-only"> — sign in to save</span></a>}
+        : <a className="btn btn-secondary btn-sm" href={`/login?mode=join&next=${encodeURIComponent(`/events/${e.id}`)}`} title="Create a free account to save events">☆ Save<span className="sr-only"> {e.name}: create a free account to save events</span></a>}
 
       {canCal ? (
         <details className="menu">

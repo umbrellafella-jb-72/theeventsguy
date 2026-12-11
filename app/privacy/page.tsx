@@ -14,7 +14,7 @@ export default function Privacy() {
         <p className="muted">Last updated {OPERATOR.updated}.</p>
 
         <h2>Who we are</h2>
-        <p>The Events Guy (theeventsguy.co.uk) is run by <Fill v={OPERATOR.name} />{OPERATOR.companyNo ? <>, company number {OPERATOR.companyNo}</> : null}, <Fill v={OPERATOR.address} />. We’re the data controller for the personal data described here, registered with the Information Commissioner’s Office under number <Fill v={OPERATOR.ico} />. Contact us about privacy at <Fill v={OPERATOR.email} />.</p>
+        <p>The Events Guy (theeventsguy.co.uk) is run by <Fill v={OPERATOR.name} />{OPERATOR.companyNo ? <>, company number {OPERATOR.companyNo}</> : null}, <Fill v={OPERATOR.address} />. We’re the data controller for the personal data described here. Contact us about privacy at <Fill v={OPERATOR.email} />.</p>
 
         <h2>What we collect</h2>
         <ul>
