@@ -85,7 +85,7 @@ export async function ensureUser(email: string, init: Partial<User> = {}): Promi
 const pick = (o: Partial<User>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== null && ['name', 'customer', 'lastLogin', 'plan', 'periodStart'].includes(k)));
 
 /** A stored role the account can't use right now (organiser/sponsor without a membership or grant). */
-export const roleNeedsMembership = (u: User, r: Role) => MEMBER_ROLES.includes(r) && !isMember(u) && !(u.roleGrants ?? []).includes(r) && !isDemo(u.email);
+export const roleNeedsMembership = (u: User, r: Role) => MEMBER_ROLES.includes(r) && !isMember(u) && !(u.roleGrants ?? []).includes(r) && !(u.email.endsWith('@demo.theeventsguy.invalid') && u.email.startsWith(`${r}@`));
 const isDemo = (email: string) => email.endsWith('@demo.theeventsguy.invalid');
 /** Admins are exactly the ADMIN_EMAILS list (plus the demo Admin while demo mode is on). */
 export const isAdminEmail = (email: string) => adminEmails().includes(normEmail(email));
@@ -105,7 +105,9 @@ export async function sessionUser(): Promise<User | null> {
   if (isDemo(u.email) && !((process.env.DEMO_ACCOUNTS || '').trim().replace(/^["']|["']$/g, '').toLowerCase() === 'true' && process.env.SITE_PUBLIC !== 'true')) return null;
   const admin = isDemo(u.email) ? u.roles.includes('admin') : isAdminEmail(u.email);
   // Organiser and sponsor only count for paying members, or where an admin granted them.
-  const paidRole = (r: Role) => !MEMBER_ROLES.includes(r) || isDemo(u.email) || isMember(u) || (u.roleGrants ?? []).includes(r);
+  // (The demo Organiser and Sponsor count as approved even if their demo data predates grants.)
+  const demoGranted = (r: Role) => isDemo(u.email) && u.email.startsWith(`${r}@`);
+  const paidRole = (r: Role) => !MEMBER_ROLES.includes(r) || isMember(u) || (u.roleGrants ?? []).includes(r) || demoGranted(r);
   let roles: Role[] = u.roles.filter(r => r !== 'admin' && paidRole(r));
   if (!admin) return { ...u, roles };
   if (!isDemo(u.email)) {

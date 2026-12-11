@@ -74,6 +74,8 @@ function makeUser(p: Persona, saved: string[]): User {
   return {
     id: demoId(p.key), email: personaEmail(p.key), name: p.name,
     roles: ['registered', ...p.roles], status: 'active',
+    // The Organiser and Sponsor demo accounts are set up like approved accounts; the others follow the real rules.
+    roleGrants: p.roles.filter(r => r === 'organiser' || r === 'sponsor'),
     createdAt: iso(30), updatedAt: iso(), lastLogin: null,
     customer: p.plan === 'none' ? null : `demo_cus_${p.key}`, paidUntil: paid,
     plan: p.plan === 'yearly' ? 'yearly' : p.plan === 'none' ? null : 'halfyearly', periodStart: p.plan === 'none' ? null : nowS() - 10 * DAY,
