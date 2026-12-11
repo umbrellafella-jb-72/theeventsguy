@@ -89,11 +89,14 @@ const UK_REGIONS = UK_RULES.map(r => r[0]);
 const COUNTRY_ALIASES = { 'czech republic': 'Czechia', holland: 'Netherlands', 'the netherlands': 'Netherlands', türkiye: 'Turkey' };
 const COUNTRIES = ['Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czechia', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece',
   'Hungary', 'Iceland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Monaco', 'Netherlands', 'Norway', 'Poland', 'Portugal', 'Romania',
-  'Serbia', 'Slovakia', 'Slovenia', 'Spain', 'Sweden', 'Switzerland', 'Turkey', 'Ukraine'];
+  'Serbia', 'Slovakia', 'Slovenia', 'Spain', 'Sweden', 'Switzerland', 'Turkey', 'Ukraine', 'Georgia'];
 export const REGIONS = [...UK_REGIONS, ...COUNTRIES, 'Location TBC'];
 
 // Cities that sometimes appear without their country
-const CITY_COUNTRY = { paris: 'France', berlin: 'Germany', amsterdam: 'Netherlands', barcelona: 'Spain', madrid: 'Spain', milan: 'Italy', munich: 'Germany', stockholm: 'Sweden', copenhagen: 'Denmark', lisbon: 'Portugal', vienna: 'Austria', prague: 'Czechia', warsaw: 'Poland', cannes: 'France' };
+const CITY_COUNTRY = { paris: 'France', berlin: 'Germany', amsterdam: 'Netherlands', barcelona: 'Spain', madrid: 'Spain', milan: 'Italy', munich: 'Germany', stockholm: 'Sweden', copenhagen: 'Denmark', lisbon: 'Portugal', vienna: 'Austria', prague: 'Czechia', warsaw: 'Poland', cannes: 'France',
+  florence: 'Italy', rome: 'Italy', nadarzyn: 'Poland', krakow: 'Poland', kassel: 'Germany', frankfurt: 'Germany', hamburg: 'Germany', cologne: 'Germany', düsseldorf: 'Germany', dusseldorf: 'Germany', athens: 'Greece', nicosia: 'Cyprus', limassol: 'Cyprus',
+  porto: 'Portugal', zurich: 'Switzerland', zürich: 'Switzerland', geneva: 'Switzerland', davos: 'Switzerland', rotterdam: 'Netherlands', utrecht: 'Netherlands', ibiza: 'Spain', valencia: 'Spain', malaga: 'Spain', brussels: 'Belgium', antwerp: 'Belgium',
+  helsinki: 'Finland', oslo: 'Norway', tallinn: 'Estonia', riga: 'Latvia', vilnius: 'Lithuania', budapest: 'Hungary', bucharest: 'Romania', sofia: 'Bulgaria', zagreb: 'Croatia', ljubljana: 'Slovenia', bratislava: 'Slovakia', belgrade: 'Serbia', istanbul: 'Turkey', kyiv: 'Ukraine', reykjavik: 'Iceland', luxembourg: 'Luxembourg' };
 
 function countryOf(city) {
   const main = (city || '').replace(/\(.*?\)/g, '').trim();
