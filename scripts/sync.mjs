@@ -33,12 +33,18 @@ async function download(url, tab, html = false) {
   return text;
 }
 
+/** Tab names arrive HTML- or JS-escaped (\\x26 or &amp; for "&"). */
+const unescapeName = s => s
+  .replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').trim();
+
 /** The sheet's tabs and their ids, read from its public HTML view (needs link sharing). */
 async function sheetTabs(id) {
   const html = await download(`${GS}/spreadsheets/d/${id}/htmlview`, 'tab list', true);
-  const tabs = [...html.matchAll(/id="sheet-button-(\d+)"[^>]*>(?:<[^>]+>)*([^<]+)</g)].map(m => ({ gid: m[1], name: m[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim() }));
+  const tabs = [...html.matchAll(/id="sheet-button-(\d+)"[^>]*>(?:<[^>]+>)*([^<]+)</g)].map(m => ({ gid: m[1], name: unescapeName(m[2]) }));
   if (!tabs.length) {
-    const alt = [...html.matchAll(/\{name:\s*"([^"]+)"[^}]*?gid:\s*"?(\d+)/g)].map(m => ({ name: m[1].replace(/\\u0026/g, '&'), gid: m[2] }));
+    const alt = [...html.matchAll(/\{name:\s*"([^"]+)"[^}]*?gid:\s*"?(\d+)/g)].map(m => ({ name: unescapeName(m[1]), gid: m[2] }));
     if (alt.length) return alt;
     throw new Error('Could not read the list of tabs. Is the sheet shared "Anyone with the link: Viewer"?');
   }
